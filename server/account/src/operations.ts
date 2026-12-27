@@ -1073,7 +1073,8 @@ export async function resendInvite (
 ): Promise<void> {
   const { email, role } = params
 
-  if (email == null || email === '' || role == null || !assignableRoles.includes(role)) {
+  assertString(email)
+  if (role == null || !assignableRoles.includes(role)) {
     throw new PlatformError(new Status(Severity.ERROR, platform.status.BadRequest, {}))
   }
 
@@ -2947,6 +2948,7 @@ async function revokeApiToken (
   const { account, extra } = decodeTokenVerbose(ctx, token)
   verifyNotApiToken(extra)
   const { tokenId } = params
+  assertString(tokenId)
 
   // Scoped to the caller's own tokens, which is the only authority revoking needs.
   // Deliberately no workspace role check: leaving a workspace must not strand a
@@ -3103,7 +3105,8 @@ export async function releaseSocialId (
   let { personUuid } = params
   const { type, value, deleteIntegrations } = params
 
-  if (!Object.values(SocialIdType).includes(type) || value == null || value === '') {
+  assertString(value)
+  if (!Object.values(SocialIdType).includes(type)) {
     throw new PlatformError(new Status(Severity.ERROR, platform.status.BadRequest, {}))
   }
 
@@ -3497,6 +3500,7 @@ export async function getSubscriptionById (
 ): Promise<Subscription | null> {
   const { account, extra, workspace: tokenWorkspace } = decodeTokenVerbose(ctx, token)
   const { subscriptionId } = params
+  assertString(subscriptionId)
 
   // Check if this is a service token
   const isService = extra?.service !== undefined
