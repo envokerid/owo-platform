@@ -40,6 +40,8 @@ function matches (row: any, query: any): boolean {
     const value = row[field] ?? null
     const operator = cond !== null && typeof cond === 'object' ? Object.keys(cond)[0] : ''
     switch (operator) {
+      case '$eq':
+        return String(value) === String(cond.$eq)
       case '$ne':
         return value !== cond.$ne
       case '$gt':
