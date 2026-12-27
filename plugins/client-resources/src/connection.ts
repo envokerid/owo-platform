@@ -662,7 +662,8 @@ class Connection implements ClientConnection {
       if (this.delay < 3) {
         this.delay += 1
       }
-      console.error('client websocket error:', socketId, this.url, this.workspace, this.user)
+      // The path of the address is the login token, so only the host is logged.
+      console.error('client websocket error:', socketId, new URL(this.url).host, this.workspace, this.user)
     }
   }
 

@@ -42,3 +42,22 @@ test.each(['live', 'handshake'])('%s termination closes the socket and invokes t
   expect(onError).toHaveBeenCalledTimes(1)
   await connection.close()
 })
+
+test('a failed socket does not write the login token to the log', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {})
+  const socket = { readyState: 1, close: jest.fn(), send: jest.fn() } as unknown as ClientSocket
+  const connection = connect(
+    'ws://localhost:3333/login-token',
+    () => {},
+    'workspace' as WorkspaceUuid,
+    'person' as PersonUuid,
+    { socketFactory: () => socket }
+  )
+  socket.onerror?.({} as unknown as Event)
+
+  expect(log).toHaveBeenCalledTimes(1)
+  expect(log.mock.calls[0]).toContain('localhost:3333')
+  expect(JSON.stringify(log.mock.calls)).not.toContain('login-token')
+  log.mockRestore()
+  await connection.close()
+})
