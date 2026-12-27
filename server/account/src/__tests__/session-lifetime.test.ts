@@ -28,7 +28,10 @@ function makeDb (): AccountDB {
   const socialId = { _id: 1, personUuid: account, type: SocialIdType.OIDC, value: 'subject', verifiedOn: 1 }
   return {
     person: { findOne: jest.fn().mockResolvedValue({ uuid: account, firstName: 'Test', lastName: 'User' }) },
-    account: { findOne: jest.fn().mockResolvedValue({ uuid: account, tfaSecret: secret }) },
+    account: {
+      findOne: jest.fn().mockResolvedValue({ uuid: account, tfaSecret: secret }),
+      update: jest.fn().mockResolvedValue(undefined)
+    },
     socialId: {
       findOne: jest.fn().mockResolvedValue(socialId),
       find: jest.fn().mockImplementation(async (query) => (query.type === SocialIdType.HULY ? [] : [socialId]))

@@ -2505,6 +2505,43 @@ export function verifyTotpCode (secret: string, code: string): boolean {
   return authenticator.check(code, secret)
 }
 
+const MAX_TFA_ATTEMPTS = 5
+const TFA_LOCK_MS = 15 * 60 * 1000
+
+/**
+ * Checks a two-factor code of an account and throws unless it is right.
+ * After too many wrong codes every code is refused until the lock ends.
+ */
+export async function verifyTfaAttempt (db: AccountDB, account: Account, code: string): Promise<void> {
+  assertString(code)
+  const { uuid, tfaSecret } = account
+  if (tfaSecret == null) {
+    throw new PlatformError(new Status(Severity.ERROR, platform.status.BadRequest, {}))
+  }
+
+  const now = Date.now()
+  const lockedUntil = Number(account.tfaLockedUntil ?? 0)
+  if (lockedUntil > now) {
+    throw new PlatformError(new Status(Severity.ERROR, platform.status.OtpLocked, {}))
+  }
+  if (lockedUntil > 0) {
+    await db.account.update({ uuid, tfaLockedUntil: lockedUntil }, { tfaAttempts: 0, tfaLockedUntil: 0 })
+  }
+
+  // Count the attempt before checking the code and re-read the counter, so concurrent requests cannot exceed the limit.
+  await db.account.update({ uuid }, { $inc: { tfaAttempts: 1 } })
+  const attempts = (await db.account.findOne({ uuid }))?.tfaAttempts ?? 0
+  if (attempts > MAX_TFA_ATTEMPTS) {
+    await db.account.update({ uuid }, { tfaLockedUntil: now + TFA_LOCK_MS })
+    throw new PlatformError(new Status(Severity.ERROR, platform.status.OtpLocked, {}))
+  }
+
+  if (!verifyTotpCode(tfaSecret, code)) {
+    throw new PlatformError(new Status(Severity.ERROR, platform.status.InvalidOtp, {}))
+  }
+  await db.account.update({ uuid }, { tfaAttempts: 0 })
+}
+
 export function getTotpUrl (account: string, issuer: string, secret: string): string {
   return authenticator.keyuri(account, issuer, secret)
 }
