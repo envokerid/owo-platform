@@ -82,7 +82,7 @@ async function askForMediaAccess (type: 'microphone' | 'camera'): Promise<boolea
     }
 
     return status === 'granted'
-  } catch (error) {
+  } catch (error: any) {
     log.error(`Could not get ${type} permission:`, error.message)
   }
 

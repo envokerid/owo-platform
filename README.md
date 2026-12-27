@@ -189,7 +189,7 @@ rush build    # Will build all the required packages.
 # rush rebuild  # could be used to omit build cache.
 rush bundle   # Will prepare bundles.
 rush package  # Will build all webpack packages.
-rush validate # Will validate all sources with typescript and generate d.ts files required for ts-node execution.
+rush validate # Will validate all sources with tsrs (a Rust port of the TypeScript 7 compiler) and generate d.ts files required for ts-node execution.
 rush svelte-check # Optional. svelte files validation using svelte-check.
 rush docker:build   # Will build Docker containers for all applications in the local Docker environment.
 rush docker:up # Will set up all the containers

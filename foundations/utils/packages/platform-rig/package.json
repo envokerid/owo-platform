@@ -7,9 +7,13 @@
   },
   "exports": {
     "./bin/*": "./bin/*",
+    "./profiles/ui/svelte": {
+      "types": "./profiles/ui/svelte/index.d.ts"
+    },
     "./profiles/*": "./profiles/*"
   },
   "dependencies": {
+    "tsrs": "^7.1.0",
     "typescript": "^5.9.3",
     "esbuild": "^0.25.10",
     "esbuild-plugin-copy": "~2.1.1",

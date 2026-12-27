@@ -14,15 +14,18 @@
 //
 
 import {
+  Class,
   Client,
+  Doc,
   DocumentQuery,
   MeasureContext,
   platformNow,
   RateLimiter,
+  Ref,
+  Space,
   toIdMap,
   WorkspaceIds
 } from '@hcengineering/core'
-import { Class, Doc, Ref, Space } from '@hcengineering/core/types/classes'
 import { type TransformConfig } from '@hcengineering/export'
 import core from '@hcengineering/model-core'
 import { StorageAdapter } from '@hcengineering/server-core'

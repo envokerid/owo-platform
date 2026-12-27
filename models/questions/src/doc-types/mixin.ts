@@ -32,5 +32,5 @@ export class TQuestionMixin<Q extends Question<any>, A extends Answer<Q, any>>
   answerClassRef!: Ref<Class<A>>
   answerDataPresenter!: Resource<AnswerDataPresenter<Q, A>>
   answerDataEditor!: Resource<AnswerDataEditor<Q, A>>
-  answerDataAssess!: Q extends Assessment<any, any> ? Resource<AnswerDataAssessFunction<Q, A>> : null
+  answerDataAssess!: Q extends Assessment<any, any> ? Resource<AnswerDataAssessFunction<Q, Answer<Q, any>>> : null
 }

@@ -24,7 +24,7 @@
     "bundle": "node esbuild.js",
     "start": "ts-node-dev src/index.ts",
     "run-local": "cross-env ts-node src/index.ts",
-    "check-ts": "tsc --noEmit",
+    "check-ts": "compile validate",
     "lint": "eslint src",
     "lint:fix": "eslint --fix src",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest --passWithNoTests --silent",
