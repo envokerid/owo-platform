@@ -42,7 +42,7 @@ const dev =
   devServerWorker ||
   devServerWorkerLocal ||
   devServerTest
-const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
+const { TsrsWebpackPlugin } = require('@hcengineering/platform-rig/bin/tsrs-webpack-plugin.js')
 
 const doValidate = !prod || process.env.DO_VALIDATE === 'true'
 
@@ -446,7 +446,7 @@ module.exports = [
       new DefinePlugin({
         'process.env.CLIENT_TYPE': JSON.stringify(process.env.CLIENT_TYPE)
       }),
-      ...(doValidate ? [new ForkTsCheckerWebpackPlugin()] : [])
+      ...(doValidate ? [new TsrsWebpackPlugin()] : [])
     ],
     watchOptions: {
       // for some systems, watching many files can result in a lot of CPU or memory usage

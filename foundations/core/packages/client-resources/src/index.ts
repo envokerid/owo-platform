@@ -14,7 +14,7 @@
 //
 
 import clientPlugin from '@hcengineering/client'
-import type { ClientFactoryOptions } from '@hcengineering/client/src'
+import type { ClientFactoryOptions } from '@hcengineering/client'
 import core, {
   Client,
   LoadModelResponse,

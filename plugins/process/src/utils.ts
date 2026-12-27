@@ -1,6 +1,5 @@
-import { Tx, TxUpdateDoc } from '@hcengineering/core/types/tx'
 import { SelectedContext } from './types'
-import core from '@hcengineering/core'
+import core, { Tx, TxUpdateDoc } from '@hcengineering/core'
 import { Card } from '@hcengineering/card'
 import { parseDSLContext } from './dslContext'
 

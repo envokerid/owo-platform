@@ -20,7 +20,7 @@ import { type DocCreateFunction } from '@hcengineering/presentation/src/types'
 import { type AnyComponent } from '@hcengineering/ui/src/types'
 import { type ViewActionAvailabilityFunction } from '@hcengineering/view'
 
-export default mergeIds(loveId, love, {
+const resourceIds = {
   component: {
     ControlExt: '' as AnyComponent,
     InvitesExt: '' as AnyComponent,
@@ -138,4 +138,8 @@ export default mergeIds(loveId, love, {
     ScreenShareNotStartedTitle: '' as IntlString,
     ScreenShareNotStarted: '' as IntlString
   }
-})
+}
+
+const ids: typeof love & typeof resourceIds = mergeIds(loveId, love, resourceIds)
+
+export default ids

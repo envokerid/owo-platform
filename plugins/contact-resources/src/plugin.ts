@@ -26,7 +26,7 @@ import {
   type ViewActionAvailabilityFunction
 } from '@hcengineering/view'
 
-export default mergeIds(contactId, contact, {
+const resourceIds = {
   string: {
     HideInactive: '' as IntlString,
     Apply: '' as IntlString,
@@ -131,4 +131,8 @@ export default mergeIds(contactId, contact, {
     CreatePersonAggregationManager: '' as CreateAggregationManagerFunc,
     GrouppingPersonManager: '' as GrouppingManagerResource
   }
-})
+}
+
+const ids: typeof contact & typeof resourceIds = mergeIds(contactId, contact, resourceIds)
+
+export default ids

@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "rootDir": "./src",
     "outDir": "dist",
     "noImplicitAny": true,
     "module": "esnext",
@@ -11,6 +12,7 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
+    "types": ["node", "jest"],
     "lib": ["es2023", "dom", "ES2021.String", "ESNext.Array"]
   },
   "include": ["src/**/*", "declarations.d.ts"],

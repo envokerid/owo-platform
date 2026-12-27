@@ -19,7 +19,7 @@ import { mergeIds } from '@hcengineering/platform'
 
 import notification, { notificationId } from '@hcengineering/notification'
 
-export default mergeIds(notificationId, notification, {
+const resourceIds = {
   string: {
     NoNotifications: '' as IntlString,
     Track: '' as IntlString,
@@ -41,4 +41,8 @@ export default mergeIds(notificationId, notification, {
     WorkspaceDefaults: '' as IntlString,
     WorkspaceDefaultsDescription: '' as IntlString
   }
-})
+}
+
+const ids: typeof notification & typeof resourceIds = mergeIds(notificationId, notification, resourceIds)
+
+export default ids

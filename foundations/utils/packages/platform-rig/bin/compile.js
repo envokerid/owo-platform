@@ -11,13 +11,7 @@ const {
 } = require('fs')
 const { spawn } = require('child_process')
 
-const esbuild = require('esbuild')
-const { copy } = require('esbuild-plugin-copy')
-const fs = require('fs')
-const ts = require('typescript')
-const sveltePlugin = require('esbuild-svelte')
-const { svelte2tsx } = require('svelte2tsx')
-const sveltePreprocess = require('svelte-preprocess')
+const { runTsrs } = require('./tsrs')
 
 async function execProcess(cmd, logFile, args, buildDir = '.build') {
   let compileRoot = dirname(dirname(process.argv[1]))
@@ -160,7 +154,7 @@ switch (args[0]) {
   }
   case 'validate': {
     let st = performance.now()
-    validateTSC(st).then(() => {
+    validateTSC().then(() => {
       console.log('Validate time: ', Math.round((performance.now() - st) * 100) / 100)
     })
     break
@@ -179,6 +173,10 @@ async function performESBuild(filesToTranspile) {
     await performESBuildWithSvelte(filesToTranspile, args[1] ?? 'src')
     return
   }
+
+  const esbuild = require('esbuild')
+  const { copy } = require('esbuild-plugin-copy')
+
   await esbuild.build({
     entryPoints: filesToTranspile,
     bundle: false,
@@ -205,6 +203,11 @@ async function performESBuild(filesToTranspile) {
 }
 
 async function performESBuildWithSvelte(filesToTranspile, sourceDir = 'src') {
+  const esbuild = require('esbuild')
+  const { copy } = require('esbuild-plugin-copy')
+  const sveltePlugin = require('esbuild-svelte')
+  const sveltePreprocess = require('svelte-preprocess')
+
   // Separate Svelte and non-Svelte files
   const svelteFiles = filesToTranspile.filter((f) => f.endsWith('.svelte'))
   const nonSvelteFiles = filesToTranspile.filter((f) => !f.endsWith('.svelte'))
@@ -265,6 +268,7 @@ async function performESBuildWithSvelte(filesToTranspile, sourceDir = 'src') {
 }
 
 async function generateSvelteTypes() {
+  const { svelte2tsx } = require('svelte2tsx')
   const srcDir = join(process.cwd(), 'src')
   const typesDir = join(process.cwd(), 'types')
 
@@ -304,87 +308,20 @@ async function generateSvelteTypes() {
   }
 }
 
-async function validateTSC(st) {
+async function validateTSC() {
   const buildDir = '.validate'
-  const typesDir = join(process.cwd(), 'types')
 
   if (!existsSync(buildDir)) {
     mkdirSync(buildDir, { recursive: true })
   }
 
-  const stdoutFilePath = `${buildDir}/validate.log`
-  const stderrFilePath = `${buildDir}/validate-err.log`
+  const errors = await runTsrs(['--emitDeclarationOnly'])
 
-  // Read tsconfig.json
-  const configPath = ts.findConfigFile(process.cwd(), ts.sys.fileExists, 'tsconfig.json')
+  writeFileSync(`${buildDir}/validate.log`, '')
+  writeFileSync(`${buildDir}/validate-err.log`, errors.join('\n'))
 
-  if (!configPath) {
-    console.error('Could not find tsconfig.json')
+  if (errors.length > 0) {
+    console.error('\n' + errors.join('\n'))
     process.exit(1)
-  }
-
-  const configFile = ts.readConfigFile(configPath, ts.sys.readFile)
-
-  // Prepare compiler options that include the types directory
-  const compilerOptionsOverride = {
-    emitDeclarationOnly: true,
-    incremental: true,
-    tsBuildInfoFile: join(buildDir, 'tsBuildInfoFile.info')
-  }
-
-  // Add types directory to typeRoots if it exists
-  if (existsSync(typesDir)) {
-    compilerOptionsOverride.typeRoots = [
-      ...(configFile.config.compilerOptions?.typeRoots || ['./node_modules/@types']),
-      typesDir
-    ]
-  }
-
-  const parsedConfig = ts.parseJsonConfigFileContent(configFile.config, ts.sys, process.cwd(), compilerOptionsOverride)
-
-  // Add generated Svelte type files to the file list
-  if (existsSync(typesDir)) {
-    const svelteTypeFiles = collectFiles(typesDir).filter((f) => f.endsWith('.svelte.d.ts'))
-    parsedConfig.fileNames.push(...svelteTypeFiles)
-  }
-
-  // Create the TypeScript program
-  const program = ts.createProgram({
-    rootNames: parsedConfig.fileNames,
-    options: parsedConfig.options
-  })
-
-  // Get diagnostics
-  const emitResult = program.emit()
-  const allDiagnostics = ts.getPreEmitDiagnostics(program).concat(emitResult.diagnostics)
-
-  const stdout = []
-  const stderr = []
-
-  // Format diagnostics
-  allDiagnostics.forEach((diagnostic) => {
-    if (diagnostic.file) {
-      const { line, character } = ts.getLineAndCharacterOfPosition(diagnostic.file, diagnostic.start)
-      const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
-      const output = `${diagnostic.file.fileName}(${line + 1},${character + 1}): error TS${diagnostic.code}: ${message}`
-      stderr.push(output)
-    } else {
-      const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
-      stderr.push(`error TS${diagnostic.code}: ${message}`)
-    }
-  })
-
-  // Write logs
-  writeFileSync(stdoutFilePath, stdout.join('\n'))
-  writeFileSync(stderrFilePath, stderr.join('\n'))
-
-  if (allDiagnostics.length > 0) {
-    console.error('\n' + stderr.join('\n'))
-    process.exit(1)
-  }
-
-  const exitCode = emitResult.emitSkipped ? 1 : 0
-  if (exitCode !== 0) {
-    process.exit(exitCode)
   }
 }

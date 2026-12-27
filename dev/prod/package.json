@@ -47,7 +47,6 @@
     "esbuild": "^0.25.10",
     "esbuild-loader": "^4.3.0",
     "file-loader": "^6.2.0",
-    "fork-ts-checker-webpack-plugin": "^9.0.2",
     "html-webpack-plugin": "^5.5.0",
     "mini-css-extract-plugin": "^2.2.0",
     "postcss": "8.5.28",

@@ -14,10 +14,15 @@
 //
 
 import otpGenerator from 'otp-generator'
-import { Message } from 'telegraf/typings/core/types/typegram'
+import {
+  Convenience,
+  InputMediaAudio,
+  InputMediaDocument,
+  InputMediaPhoto,
+  InputMediaVideo,
+  Message
+} from 'telegraf/types'
 import { Parser } from 'htmlparser2'
-import { MediaGroup } from 'telegraf/typings/telegram-types'
-import { InputMediaAudio, InputMediaDocument, InputMediaPhoto, InputMediaVideo } from 'telegraf/src/core/types/typegram'
 import { Context, Input } from 'telegraf'
 import { TelegramNotificationQueueMessage } from '@hcengineering/server-telegram'
 import { systemAccountUuid } from '@hcengineering/core'
@@ -228,7 +233,11 @@ export function toTgMediaFile (
   }
 }
 
-export function toMediaGroups (files: PlatformFileInfo[], fullMessage: string, shortMessage: string): MediaGroup[] {
+export function toMediaGroups (
+  files: PlatformFileInfo[],
+  fullMessage: string,
+  shortMessage: string
+): Convenience.MediaGroup[] {
   const photos: (InputMediaPhoto | InputMediaVideo)[] = []
   const audios: InputMediaAudio[] = []
   const documents: InputMediaDocument[] = []

@@ -15,7 +15,7 @@ const CopyPlugin = require('copy-webpack-plugin')
 const mode = process.env.NODE_ENV || 'development'
 const prod = mode === 'production'
 const dev = (process.env.CLIENT_TYPE ?? '') === 'dev' || mode === 'development'
-const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
+const { TsrsWebpackPlugin } = require('@hcengineering/platform-rig/bin/tsrs-webpack-plugin.js')
 console.log('mode', mode)
 const { EsbuildPlugin } = require('esbuild-loader')
 
@@ -358,7 +358,7 @@ module.exports = [
       new DefinePlugin({
         'process.env.CLIENT_TYPE': JSON.stringify(process.env.CLIENT_TYPE)
       }),
-      ...(doValidate ? [new ForkTsCheckerWebpackPlugin()] : [])
+      ...(doValidate ? [new TsrsWebpackPlugin()] : [])
     ],
     watchOptions: {
       // for some systems, watching many files can result in a lot of CPU or memory usage

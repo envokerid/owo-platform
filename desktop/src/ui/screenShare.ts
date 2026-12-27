@@ -81,7 +81,8 @@ export function defineGetDisplayMedia (): void {
 }
 
 export function defineScreenShare (): void {
-  setCustomCreateScreenTracks(async function electronCreateScreenTracks (options?: ScreenShareCaptureOptions) {
+  // Called on a LocalParticipant, but uses its private and protected members, so "this" cannot have that type
+  setCustomCreateScreenTracks(async function electronCreateScreenTracks (this: any, options?: ScreenShareCaptureOptions) {
     const ipcMain = ipcMainExposed()
     const sources = await ipcMain.getScreenSources()
 
