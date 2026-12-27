@@ -277,20 +277,30 @@ export class WorkspaceClient {
     }
   }
 
-  async checkUnfinishedMeetings (meetingMinutes: Ref<MeetingMinutes>[]): Promise<void> {
+  /**
+   * Finish started meetings that have no LiveKit room.
+   * Meetings changed after `changedBefore` may still be getting their room, so they are left for a later check.
+   * Returns true when such a later check is needed.
+   */
+  async checkUnfinishedMeetings (meetingMinutes: Ref<MeetingMinutes>[], changedBefore: number): Promise<boolean> {
+    let checkAgain = false
     try {
-      // Find all active or pending meetings in this workspace
       const meetings = await this.client.findAll(love.class.MeetingMinutes, {
         _id: { $nin: meetingMinutes },
-        status: { $ne: MeetingStatus.Finished }
+        status: { $in: [MeetingStatus.Active, MeetingStatus.Pending] }
       })
 
       for (const meeting of meetings) {
+        if (meeting.modifiedOn > changedBefore) {
+          checkAgain = true
+          continue
+        }
         await this.finishMeeting(meeting._id, Date.now())
       }
     } catch (err: any) {
       this.ctx.error('[WorkspaceClient.checkUnfinishedMeetings] Failed', { error: err?.message ?? String(err) })
     }
+    return checkAgain
   }
 
   /**
