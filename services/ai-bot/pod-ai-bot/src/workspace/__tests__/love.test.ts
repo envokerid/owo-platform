@@ -2,7 +2,7 @@
 
 import type { ConnectMeetingRequest } from '@hcengineering/ai-bot'
 import type { Person } from '@hcengineering/contact'
-import type { MeasureContext, Ref, TxOperations, WorkspaceUuid } from '@hcengineering/core'
+import type { MeasureContext, PersonId, Ref, TxOperations, WorkspaceUuid } from '@hcengineering/core'
 import type { MeetingMinutes, ParticipantInfo, Room, RoomLanguage } from '@hcengineering/love'
 import { LoveController } from '../love'
 
@@ -108,5 +108,33 @@ describe('LoveController transcription', () => {
 
     expect(global.fetch).toHaveBeenCalledTimes(1)
     expect(controller.hasActiveConnections()).toBe(false)
+  })
+
+  it('stores a transcript in the meeting named by the id it came with', async () => {
+    const addCollection = jest.fn()
+    const findOne = jest.fn().mockImplementation(async (_class: string, query: Record<string, unknown>) => {
+      if (query._id === meetingId) return { _id: meetingId, _class: 'minutes', attachedTo: roomId }
+      if (query.room === roomId && query.person === 'speaker') return { _id: 'participant' }
+    })
+    const client = {
+      findAll: jest.fn().mockResolvedValue([]),
+      findOne,
+      apply: () => ({ addCollection, commit: jest.fn() })
+    } as unknown as TxOperations
+    const controller = new LoveController(
+      'workspace' as WorkspaceUuid,
+      { info: jest.fn() } as unknown as MeasureContext,
+      'token',
+      client,
+      { _id: 'person' } as unknown as Person
+    )
+    jest.spyOn(controller, 'getSocialId').mockResolvedValue('social' as PersonId)
+
+    await controller.processTranscript('Hello', 'speaker' as Ref<Person>, meetingId)
+    await controller.processTranscript('Hello', 'speaker' as Ref<Person>, 'other' as Ref<MeetingMinutes>)
+
+    expect(addCollection).toHaveBeenCalledTimes(1)
+    expect(addCollection.mock.calls[0].slice(2, 5)).toEqual([meetingId, 'minutes', 'transcription'])
+    expect(addCollection.mock.calls[0][8]).toBe('social')
   })
 })

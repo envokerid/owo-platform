@@ -50,7 +50,7 @@ import core, {
   AccountUuid,
   pickPrimarySocialId
 } from '@hcengineering/core'
-import { Room } from '@hcengineering/love'
+import { MeetingMinutes } from '@hcengineering/love'
 import { WorkspaceInfoRecord } from '@hcengineering/server-ai-bot'
 import fs from 'fs'
 import { WithId } from 'mongodb'
@@ -437,7 +437,7 @@ export class WorkspaceClient {
     await this.love.disconnectMeeting(request.meetingId)
   }
 
-  async processLoveTranscript (text: string, participant: Ref<Person>, room: Ref<Room>): Promise<void> {
+  async processLoveTranscript (text: string, participant: Ref<Person>, meetingId: Ref<MeetingMinutes>): Promise<void> {
     // Just wait initialization
     await this.opClient
 
@@ -446,7 +446,7 @@ export class WorkspaceClient {
       return
     }
 
-    await this.love.processTranscript(text, participant, room)
+    await this.love.processTranscript(text, participant, meetingId)
   }
 
   async getLoveIdentity (): Promise<IdentityResponse | undefined> {
