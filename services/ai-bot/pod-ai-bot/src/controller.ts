@@ -37,7 +37,7 @@ import core, {
   type WorkspaceIds,
   type WorkspaceUuid
 } from '@hcengineering/core'
-import { Room } from '@hcengineering/love'
+import { MeetingMinutes } from '@hcengineering/love'
 import { WorkspaceInfoRecord } from '@hcengineering/server-ai-bot'
 import { getAccountClient } from '@hcengineering/server-client'
 import { generateToken } from '@hcengineering/server-token'
@@ -382,13 +382,13 @@ export class AIControl {
   async processLoveTranscript (request: PostTranscriptRequest): Promise<void> {
     const parsed = request.roomName.split('_')
     const workspace = parsed[0] as WorkspaceUuid | undefined
-    const roomId = parsed[parsed.length - 1] as Ref<Room> | undefined
+    const meetingId = parsed[parsed.length - 1] as Ref<MeetingMinutes> | undefined
 
-    if (workspace == null || roomId == null) return
+    if (workspace == null || meetingId == null) return
 
     const wsClient = await this.getWorkspaceClient(workspace)
     if (wsClient === undefined) return
 
-    await wsClient.processLoveTranscript(request.transcript, request.participant, roomId)
+    await wsClient.processLoveTranscript(request.transcript, request.participant, meetingId)
   }
 }

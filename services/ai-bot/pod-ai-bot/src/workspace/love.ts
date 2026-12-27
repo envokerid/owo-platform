@@ -205,19 +205,15 @@ export class LoveController {
     return socialId
   }
 
-  async processTranscript (text: string, person: Ref<Person>, roomId: Ref<Room>): Promise<void> {
-    const room = await this.getRoom(roomId)
-    const participant = await this.getRoomParticipant(roomId, person)
+  async processTranscript (text: string, person: Ref<Person>, meetingId: Ref<MeetingMinutes>): Promise<void> {
+    const doc = await this.getMeeting(meetingId)
+    if (doc === undefined) return
 
-    if (room === undefined || participant === undefined) {
-      return
-    }
+    const participant = await this.getRoomParticipant(doc.attachedTo as Ref<Room>, person)
+    if (participant === undefined) return
 
     const socialId = await this.getSocialId(person)
     if (socialId === undefined) return
-
-    const doc = await this.getMeetingMinutes(room)
-    if (doc === undefined) return
 
     const op = this.client.apply(undefined, undefined, true)
 
@@ -250,6 +246,15 @@ export class LoveController {
       this.participantsInfo.find((p) => p.room === room && p.person === person) ??
       (await this.client.findOne(love.class.ParticipantInfo, { room, person }))
     )
+  }
+
+  async getMeeting (_id: Ref<MeetingMinutes>): Promise<MeetingMinutes | undefined> {
+    const cached = this.meetingMinutes.find((m) => m._id === _id)
+    if (cached !== undefined) return cached
+
+    const doc = await this.client.findOne(love.class.MeetingMinutes, { _id })
+    if (doc !== undefined) this.meetingMinutes.push(doc)
+    return doc
   }
 
   async getMeetingMinutes (room: Room): Promise<MeetingMinutes | undefined> {
