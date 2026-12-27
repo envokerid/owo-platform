@@ -28,7 +28,7 @@ RUN \
       echo "Unexpected target platform: $TARGETPLATFORM" && exit 1 ; \
     fi
 
-RUN cargo test
+RUN HULY_TOKEN_SECRET=test-only-secret cargo test
 
 FROM debian:12-slim
 
