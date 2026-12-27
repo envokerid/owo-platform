@@ -22,6 +22,6 @@ export async function getAdminAccountClient (): Promise<AccountClient> {
 }
 
 export async function getServiceAccountClient (serviceName: string): Promise<AccountClient> {
-  const token = generateToken(systemAccountUuid, undefined, { service: serviceName }, 'secret')
+  const token = generateToken(systemAccountUuid, undefined, { service: serviceName }, 'test-only-secret')
   return getClientRaw(LocalUrl, token)
 }

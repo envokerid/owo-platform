@@ -5,7 +5,7 @@ services:
     environment:
       - STREAM_ENDPOINT_URL=s3://localhost:9002
       - STREAM_INSECURE=true
-      - STREAM_SERVER_SECRET=secret
+      - STREAM_SERVER_SECRET=test-only-secret
       - AWS_ACCESS_KEY_ID=minioadmin
       - AWS_SECRET_ACCESS_KEY=minioadmin
     ports:
@@ -161,7 +161,7 @@ services:
     environment:
       - ACCOUNT_PORT=3003
       - QUEUE_CONFIG=${QUEUE_CONFIG}
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ADMIN_EMAILS=admin,${PLATFORM_ADMIN_EMAILS}
       - WORKSPACE_LIMIT_PER_USER=100
       - DB_URL=${MONGO_URL}
@@ -185,7 +185,7 @@ services:
     volumes:
       - ./branding-test.json:/var/cfg/branding.json
     environment:
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - DB_URL=mongodb://mongodb:27018
       - TRANSACTOR_URL=ws://transactor:3334;ws://localhost:3334
       - QUEUE_CONFIG=${QUEUE_CONFIG}
@@ -213,7 +213,7 @@ services:
       - ./branding-test.json:/app/dist/branding-test.json
     environment:
       - SERVER_PORT=8083
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ACCOUNTS_URL_INTERNAL=http://account:3003
       - ACCOUNTS_URL=http://localhost:3003
       - UPLOAD_URL=/files
@@ -253,7 +253,7 @@ services:
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - REGION=
       - SERVER_PORT=3334
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - DB_URL=mongodb://mongodb:27018
       - METRICS_CONSOLE=false
       - METRICS_FILE=metrics.txt
@@ -282,7 +282,7 @@ services:
       - 3079:3079
     environment:
       - COLLABORATOR_PORT=3079
-      - SECRET=secret
+      - SECRET=test-only-secret
       - ACCOUNTS_URL=http://account:3003
       - STORAGE_CONFIG=${STORAGE_CONFIG}
       - FULLTEXT_URL=http://fulltext:4710
@@ -294,7 +294,7 @@ services:
     ports:
       - 4007:4004
     environment:
-      - SECRET=secret
+      - SECRET=test-only-secret
       - STATS_URL=http://stats:4901
 
   fulltext:
@@ -317,7 +317,7 @@ services:
       - 4710:4710
     environment:
       - PORT=4710
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - DB_URL=mongodb://mongodb:27018
       - FULLTEXT_DB_URL=http://elastic:9200
       - QUEUE_CONFIG=${QUEUE_CONFIG}
@@ -332,7 +332,7 @@ services:
       - 4901:4901
     environment:
       - PORT=4901
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
     restart: unless-stopped
 
   # --- OTP login contour -------------------------------------------------
@@ -381,7 +381,7 @@ services:
     # the main account service would steal its queue messages.
     environment:
       - ACCOUNT_PORT=3004
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ADMIN_EMAILS=admin,${PLATFORM_ADMIN_EMAILS}
       - WORKSPACE_LIMIT_PER_USER=100
       - DB_URL=${MONGO_URL}
@@ -410,7 +410,7 @@ services:
       - ./branding-test.json:/app/dist/branding-test.json
     environment:
       - SERVER_PORT=8084
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ACCOUNTS_URL_INTERNAL=http://account-otp:3004
       - ACCOUNTS_URL=http://localhost:3004
       - UPLOAD_URL=/files

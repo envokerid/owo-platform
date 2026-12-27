@@ -8,7 +8,7 @@ export ACCOUNT_DB_URL=mongodb://localhost:27018/?directConnection=true
 export MONGO_URL=mongodb://localhost:27018/?directConnection=true
 export DB_URL=mongodb://localhost:27018/?directConnection=true
 export ELASTIC_URL=http://localhost:9201
-export SERVER_SECRET=secret
+export SERVER_SECRET=test-only-secret
 export QUEUE_CONFIG='localhost:19093;-staging'
 
 node ../dev/tool/bundle/bundle.js $@

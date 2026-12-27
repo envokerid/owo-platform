@@ -87,7 +87,7 @@ describe('rest-api-server', () => {
     accountClient = getAccountClient(config.ACCOUNTS_URL, apiWorkspace1.token)
     adminAccountClient = getAccountClient(
       config.ACCOUNTS_URL,
-      generateToken(systemAccountUuid, undefined, { service: 'workspace', admin: 'true' }, 'secret')
+      generateToken(systemAccountUuid, undefined, { service: 'workspace', admin: 'true' }, 'test-only-secret')
     )
     const person = await accountClient.getPerson()
     const socialIds: SocialId[] = await accountClient.getSocialIds(true)
@@ -125,7 +125,7 @@ describe('rest-api-server', () => {
 
   function connect (ws?: WorkspaceToken, asSystem = false): RestClient {
     const tok = ws ?? apiWorkspace1
-    const token = asSystem ? generateToken(systemAccountUuid, tok.workspaceId, undefined, 'secret') : tok.token
+    const token = asSystem ? generateToken(systemAccountUuid, tok.workspaceId, undefined, 'test-only-secret') : tok.token
 
     return createRestClient(tok.endpoint, tok.workspaceId, token)
   }
@@ -436,7 +436,7 @@ describe('rest-api-server', () => {
   describe('workspace-not-found', () => {
     it('getWorkspaceInfo rejects WorkspaceNotFound for unknown workspace (system token)', async () => {
       const unknownWorkspaceId = 'd388f8f8-915c-4ef8-96f7-018147ce1234' as unknown as WorkspaceUuid
-      const token = generateToken(systemAccountUuid, unknownWorkspaceId, undefined, 'secret')
+      const token = generateToken(systemAccountUuid, unknownWorkspaceId, undefined, 'test-only-secret')
       const client = getAccountClient(serverConfig.ACCOUNTS_URL, token)
 
       await expect(client.getWorkspaceInfo(false)).rejects.toMatchObject({
@@ -451,7 +451,7 @@ describe('rest-api-server', () => {
 
     it('transactor WebSocket sends WorkspaceNotFound RPC error for unknown workspace (system token)', async () => {
       const unknownWorkspaceId = 'd388f8f8-915c-4ef8-96f7-018147ce1234' as unknown as WorkspaceUuid
-      const token = generateToken(systemAccountUuid, unknownWorkspaceId, undefined, 'secret')
+      const token = generateToken(systemAccountUuid, unknownWorkspaceId, undefined, 'test-only-secret')
       const url = concatLink(apiWorkspace1.endpoint, `/${token}`)
       const rpc = new RPCHandler()
 

@@ -47,7 +47,7 @@ describe('storage-api-server', () => {
 
   async function connect (ws?: WorkspaceToken, asSystem = false): Promise<StorageClient> {
     const tok = ws ?? apiWorkspace1
-    const token = asSystem ? generateToken(systemAccountUuid, tok.workspaceId, undefined, 'secret') : tok.token
+    const token = asSystem ? generateToken(systemAccountUuid, tok.workspaceId, undefined, 'test-only-secret') : tok.token
 
     return await connectStorage(frontUrl, { token, workspace: tok.info.workspaceUrl }, config)
   }

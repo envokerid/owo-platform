@@ -9,7 +9,7 @@ export TRANSACTOR_URL=ws://huly.local:3334
 export ACCOUNT_DB_URL=postgresql://root@huly.local:26258/defaultdb?sslmode=disable
 export MONGO_URL=mongodb://huly.local:27018
 export ELASTIC_URL=http://huly.local:9201
-export SERVER_SECRET=secret
+export SERVER_SECRET=test-only-secret
 export DB_URL=$MONGO_URL
 export QUEUE_CONFIG=huly.local:19093
 
