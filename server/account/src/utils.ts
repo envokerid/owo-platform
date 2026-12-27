@@ -2385,9 +2385,12 @@ export async function findExistingIntegration (
 ): Promise<Integration | null> {
   const { socialId, kind, workspaceUuid } = params
   // Note: workspaceUuid === null is a decent use case for account-wise integration not related to a particular workspace
-  if (kind == null || kind === '' || socialId == null || socialId === '' || workspaceUuid === undefined) {
+  if (workspaceUuid === undefined) {
     throw new PlatformError(new Status(Severity.ERROR, platform.status.BadRequest, {}))
   }
+  assertString(socialId)
+  assertString(kind)
+  assertOptionalString(workspaceUuid)
 
   if (verifyAllowedServices(integrationServices, extra, false)) {
     const existingSocialId = await db.socialId.findOne({ _id: socialId, verifiedOn: { $gt: 0 } })
