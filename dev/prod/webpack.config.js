@@ -502,7 +502,7 @@ module.exports = [
         },
         progress: false
       },
-      proxy: proxy[clientType]
+      proxy: Object.entries(proxy[clientType] ?? {}).map(([url, options]) => ({ context: [url], ...options }))
     }
   }
 ]
