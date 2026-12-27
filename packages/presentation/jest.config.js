@@ -8,17 +8,21 @@ module.exports = {
       preset: 'ts-jest',
       testEnvironment: 'node',
       testMatch: ['**/?(*.)+(spec|test).[jt]s?(x)'],
-      testPathIgnorePatterns: ['.*drawing\\.test\\.ts$', '.*externalGif\\.test\\.ts$', '.*gifSettings\\.test\\.ts$'],
+      testPathIgnorePatterns: [
+        '.*(drawing|presentationCookie)\\.test\\.ts$',
+        '.*externalGif\\.test\\.ts$',
+        '.*gifSettings\\.test\\.ts$'
+      ],
       moduleNameMapper: {
         '^@hcengineering/platform$': '<rootDir>/node_modules/@hcengineering/platform/src/index.ts'
       }
     },
-    // configuration for drawing tests (jsdom environment)
+    // configuration for tests that need a DOM (jsdom environment)
     {
       displayName: 'jsdom',
       preset: 'ts-jest',
       testEnvironment: 'jsdom',
-      testMatch: ['**/drawing.test.ts'],
+      testMatch: ['**/drawing.test.ts', '**/presentationCookie.test.ts'],
       moduleNameMapper: {
         '^@hcengineering/platform-rig/profiles/ui/svelte$': `${SVELTE_MOCKS_PATH}/svelte-runtime.ts`,
         '^svelte/store$': `${SVELTE_MOCKS_PATH}/svelte-store.ts`,

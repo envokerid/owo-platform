@@ -16,6 +16,7 @@
 
 import { Analytics } from '@hcengineering/analytics'
 import core, {
+  concatLink,
   type Account,
   AccountRole,
   type AnyAttribute,
@@ -952,8 +953,17 @@ export function setPresentationCookie (token: string, workspaceUuid: WorkspaceUu
       path = storage.getCookiePath(workspaceUuid)
     } catch {}
 
-    const normalized = path.startsWith('/') ? path : `/${path}`
-    document.cookie = `${cookieName}=${cookieValue}; path=${normalized}`
+    // Without a preview service, thumbnails load from /files on the front server, whatever the file storage is.
+    const paths = new Set([path])
+    if ((getMetadata(plugin.metadata.PreviewUrl) ?? '') === '') {
+      const frontUrl = getMetadata(plugin.metadata.FrontUrl) ?? window.location.origin
+      paths.add(new URL(concatLink(frontUrl, `/files/${workspaceUuid}`)).pathname)
+    }
+
+    for (const it of paths) {
+      const normalized = it.startsWith('/') ? it : `/${it}`
+      document.cookie = `${cookieName}=${cookieValue}; path=${normalized}`
+    }
   }
 }
 

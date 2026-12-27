@@ -236,7 +236,7 @@ export async function createServer (ctx: MeasureContext, config: Config): Promis
   )
 
   app.get(
-    '/image/:transform/:workspace/:name',
+    ['/thumbnail/:workspace/:transform/:name', '/image/:transform/:workspace/:name'],
     withAuthorization,
     withBlob,
     wrapRequest(ctx, 'getThumbnail', async (ctx, req, res) => {

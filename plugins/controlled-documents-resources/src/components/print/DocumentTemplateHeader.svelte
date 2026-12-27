@@ -14,7 +14,8 @@
 -->
 <script lang="ts">
   import { type Blob, type Ref } from '@hcengineering/core'
-  import { createQuery, getPreviewThumbnail } from '@hcengineering/presentation'
+  import { getMetadata } from '@hcengineering/platform'
+  import presentation, { createQuery, getPreviewThumbnail } from '@hcengineering/presentation'
   import setting from '@hcengineering/setting'
 
   export let workspace: string
@@ -37,7 +38,8 @@
   async function fetchIconAsDataUrl(iconRef: Ref<Blob>): Promise<void> {
     try {
       const url = getPreviewThumbnail(iconRef, logoSize, logoSize, 1)
-      const response = await fetch(url)
+      const token = getMetadata(presentation.metadata.Token) ?? ''
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       const blob = await response.blob()
 
       const reader = new FileReader()
