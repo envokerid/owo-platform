@@ -140,6 +140,7 @@ import {
   updatePasswordAgingRule,
   checkPasswordAging,
   generateTotpSecret,
+  verifyTfaAttempt,
   verifyTotpCode,
   getTotpUrl,
   reportInvalidToken,
@@ -2000,9 +2001,7 @@ export async function disable2fa (
     throw new PlatformError(new Status(Severity.ERROR, platform.status.BadRequest, {}))
   }
 
-  if (!verifyTotpCode(account.tfaSecret, code)) {
-    throw new PlatformError(new Status(Severity.ERROR, platform.status.InvalidOtp, {}))
-  }
+  await verifyTfaAttempt(db, account, code)
 
   await db.account.update({ uuid: accountUuid }, { tfaSecret: undefined })
   ctx.info('2FA disabled', { accountUuid })
@@ -2028,9 +2027,7 @@ export async function verify2fa (
     throw new PlatformError(new Status(Severity.ERROR, platform.status.BadRequest, {}))
   }
 
-  if (!verifyTotpCode(account.tfaSecret, code)) {
-    throw new PlatformError(new Status(Severity.ERROR, platform.status.InvalidOtp, {}))
-  }
+  await verifyTfaAttempt(db, account, code)
 
   const person = await db.person.findOne({ uuid: accountUuid })
   if (person == null) {

@@ -362,6 +362,8 @@ describe('AccountPostgresDbCollection', () => {
         a.max_workspaces,
         a.failed_login_attempts,
         a.tfa_secret,
+        a.tfa_attempts,
+        a.tfa_locked_until,
         p.hash,
         p.salt
       FROM global_account.account as a
