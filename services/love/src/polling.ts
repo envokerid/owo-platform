@@ -63,6 +63,7 @@ export class LiveKitPollingService {
   private readonly workspacesToCheck = new Set<WorkspaceUuid>()
   private readonly lastCleanupTime = new Map<WorkspaceUuid, number>()
   private static readonly CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // 1 hour
+  private static readonly MEETING_START_MS = 60 * 1000 // time for a new meeting to get its room
 
   constructor (ctx: MeasureContext, roomClient: RoomServiceClient, config: PollingConfig) {
     this.ctx = ctx
@@ -151,6 +152,7 @@ export class LiveKitPollingService {
     try {
       this.ctx.info('[PollingService] Starting poll cycle')
 
+      const changedBefore = Date.now() - LiveKitPollingService.MEETING_START_MS
       const ourRooms = await this.getOurRooms()
 
       // Process each room
@@ -171,13 +173,15 @@ export class LiveKitPollingService {
       for (const workspace of wtc) {
         try {
           const wsClient = await WorkspaceClient.create(workspace, this.ctx)
-          await wsClient.checkUnfinishedMeetings(
+          const checkAgain = await wsClient.checkUnfinishedMeetings(
             ourRooms
               .map((it) => parseRoomName(it.name))
               .filter((it) => it?.workspace === workspace)
               .map((it) => it?.meetingId)
-              .filter((it) => it != null)
+              .filter((it) => it != null),
+            changedBefore
           )
+          if (checkAgain) this.workspacesToCheck.add(workspace)
           // Also clean up orphaned ParticipantInfo entries for finished meetings (at most once per hour)
           if (this.shouldRunCleanup(workspace)) {
             await wsClient.cleanupOrphanedParticipantInfos()
