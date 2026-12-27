@@ -37,6 +37,8 @@ interface Config {
   DgSmartFormat: boolean
   DgNoDelay: boolean
   DgSampleRate: number
+
+  IgnoreHostLoad: boolean
 }
 
 const config: Config = (() => {
@@ -61,7 +63,9 @@ const config: Config = (() => {
     DgSmartFormat: process.env.DG_SMART_FORMAT === 'true',
     DgUtteranceEndMs: parseInt(process.env.DG_UTTERANCE_END_MS ?? '0'),
     DgNoDelay: process.env.DG_NO_DELAY === 'true',
-    DgSampleRate: parseInt(process.env.DG_SAMPLE_RATE ?? '16000')
+    DgSampleRate: parseInt(process.env.DG_SAMPLE_RATE ?? '16000'),
+
+    IgnoreHostLoad: process.env.IGNORE_HOST_LOAD === 'true'
   }
 
   const missingEnv = (Object.keys(params) as Array<keyof Config>).filter((key) => params[key] === undefined)

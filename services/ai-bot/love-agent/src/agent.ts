@@ -150,7 +150,8 @@ export function runAgent (): void {
   cli.runApp(
     new WorkerOptions({
       agent: fileURLToPath(import.meta.url),
-      requestFunc
+      requestFunc,
+      ...(config.IgnoreHostLoad ? { loadFunc: async () => 0 } : {})
     })
   )
 }
