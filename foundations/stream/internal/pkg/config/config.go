@@ -73,6 +73,12 @@ func FromEnv() (*Config, error) {
 		return nil, errors.New("STREAM_SERVER_SECRET must be set to a non-empty value")
 	}
 
+	// Values published in this repository. Anyone can sign a valid token for a service that uses one.
+	switch strings.TrimSpace(result.ServerSecret) {
+	case "secret", "dev-only-token-secret-change-before-deployment":
+		return nil, errors.New("STREAM_SERVER_SECRET must not be a publicly known default value")
+	}
+
 	return &result, nil
 }
 

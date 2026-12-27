@@ -107,6 +107,23 @@ describe('generateToken', () => {
     })
   })
 
+  it.each(['secret', ' secret ', 'dev-only-token-secret-change-before-deployment'])(
+    'refuses the publicly known secret "%s" in production only',
+    (secret) => {
+      const env = jest.replaceProperty(process, 'env', { NODE_ENV: 'production' })
+      try {
+        expect(() => requireTokenSecret(secret, 'SERVER_SECRET')).toThrow(
+          'SERVER_SECRET must not be a publicly known default value'
+        )
+        expect(requireTokenSecret('configured-secret')).toBe('configured-secret')
+        env.replaceValue({ NODE_ENV: 'development' })
+        expect(requireTokenSecret(secret)).toBe(secret)
+      } finally {
+        env.restore()
+      }
+    }
+  )
+
   it('should generate token with explicit secret', () => {
     const token = generateToken(
       '123e4567-e89b-12d3-a456-426614174000' as PersonUuid,

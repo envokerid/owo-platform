@@ -84,7 +84,7 @@ describe('cursor-api', () => {
     } catch {
       const adminClient: AccountClient = getAccountClient(
         config.ACCOUNTS_URL,
-        generateToken(systemAccountUuid, undefined, { service: 'workspace', admin: 'true' }, 'secret')
+        generateToken(systemAccountUuid, undefined, { service: 'workspace', admin: 'true' }, 'test-only-secret')
       )
       await adminClient.assignWorkspace('user2', ownerWorkspace.workspaceId, AccountRole.User)
       readerWorkspace = await getWorkspaceToken(
@@ -103,7 +103,7 @@ describe('cursor-api', () => {
     fixtureClient = createRestClient(
       ownerWorkspace.endpoint,
       ownerWorkspace.workspaceId,
-      generateToken(systemAccountUuid, ownerWorkspace.workspaceId, undefined, 'secret')
+      generateToken(systemAccountUuid, ownerWorkspace.workspaceId, undefined, 'test-only-secret')
     )
     txOperations = await createRestTxOperations(
       ownerWorkspace.endpoint,

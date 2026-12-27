@@ -74,10 +74,13 @@ const DEFAULTS: &str = r#"
         compact_buffer_size = 1000
 "#;
 
+// Values published in this repository. Anyone can sign a valid token for a service that uses one.
+const PUBLIC_SECRETS: [&str; 2] = ["secret", "dev-only-token-secret-change-before-deployment"];
+
 fn has_token_secret(settings: &config::Config) -> bool {
     settings
         .get_string("token_secret")
-        .is_ok_and(|value| !value.trim().is_empty())
+        .is_ok_and(|value| !value.trim().is_empty() && !PUBLIC_SECRETS.contains(&value.trim()))
 }
 
 pub static CONFIG: LazyLock<Config> = LazyLock::new(|| {
@@ -99,7 +102,7 @@ pub static CONFIG: LazyLock<Config> = LazyLock::new(|| {
         });
 
     if !has_token_secret(&settings) {
-        eprintln!("configuration error: HULY_TOKEN_SECRET must be set to a non-empty value");
+        eprintln!("configuration error: HULY_TOKEN_SECRET must be set to a non-empty value that is not a publicly known default");
         std::process::exit(1);
     }
 
@@ -129,6 +132,15 @@ mod tests {
             .build()
             .unwrap();
         assert!(!has_token_secret(&empty));
+        for value in PUBLIC_SECRETS {
+            let public = config::Config::builder()
+                .add_source(config::File::from_str(DEFAULTS, FileFormat::Toml))
+                .set_override("token_secret", value)
+                .unwrap()
+                .build()
+                .unwrap();
+            assert!(!has_token_secret(&public));
+        }
         let configured = config::Config::builder()
             .add_source(config::File::from_str(DEFAULTS, FileFormat::Toml))
             .set_override("token_secret", "configured-secret")

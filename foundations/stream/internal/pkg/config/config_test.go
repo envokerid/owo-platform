@@ -43,3 +43,16 @@ func TestSecureModeRequiresNonBlankSecret(t *testing.T) {
 		}
 	})
 }
+
+func TestPublicSecretIsRefused(t *testing.T) {
+	for _, secret := range []string{"secret", " secret ", "dev-only-token-secret-change-before-deployment"} {
+		for _, insecure := range []string{"true", "false"} {
+			t.Setenv("STREAM_INSECURE", insecure)
+			t.Setenv("STREAM_SERVER_SECRET", secret)
+			_, err := FromEnv()
+			if err == nil || err.Error() != "STREAM_SERVER_SECRET must not be a publicly known default value" {
+				t.Fatalf("expected the public value %q to be refused with STREAM_INSECURE=%s", secret, insecure)
+			}
+		}
+	}
+}

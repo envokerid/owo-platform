@@ -7,7 +7,7 @@ services:
     environment:
       - STREAM_ENDPOINT_URL=datalake://huly.local:4031
       - STREAM_INSECURE=true
-      - STREAM_SERVER_SECRET=secret
+      - STREAM_SERVER_SECRET=test-only-secret
     ports:
       - 1081:1080
     restart: unless-stopped
@@ -117,7 +117,7 @@ services:
       - 4031:4031
     environment:
       - PORT=4031
-      - SECRET=secret
+      - SECRET=test-only-secret
       - ACCOUNTS_URL=http://account:3003
       - STATS_URL=http://stats:4901
       - STREAM_URL=http://localhost:1081/recording
@@ -161,7 +161,7 @@ services:
     environment:
       - ACCOUNT_PORT=3003
       - QUEUE_CONFIG=${QUEUE_CONFIG}
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ADMIN_EMAILS=admin,${PLATFORM_ADMIN_EMAILS}
       - STATS_URL=http://huly.local:4901
       - WORKSPACE_LIMIT_PER_USER=100
@@ -187,7 +187,7 @@ services:
       - 4901:4901
     environment:
       - PORT=4901
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
     restart: unless-stopped
   workspace:
     image: platformcollective/workspace
@@ -201,7 +201,7 @@ services:
       - ./branding-test.json:/var/cfg/branding.json
     environment:
       - WS_OPERATION=all+backup
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - DB_URL=${DB_URL}
       - STATS_URL=http://huly.local:4901
@@ -227,7 +227,7 @@ services:
     environment:
       - WS_OPERATION=all+backup
       - REGION=europe
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - DB_URL=${DB_EU_URL}
       - STATS_URL=http://huly.local:4901
@@ -252,7 +252,7 @@ services:
       - 3079:3079
     environment:
       - COLLABORATOR_PORT=3079
-      - SECRET=secret
+      - SECRET=test-only-secret
       - ACCOUNTS_URL=http://huly.local:3003
       - STORAGE_CONFIG=${STORAGE_CONFIG}
       - STATS_URL=http://huly.local:4901
@@ -275,7 +275,7 @@ services:
       - ./branding-test.json:/app/dist/branding-test.json
     environment:
       - SERVER_PORT=8083
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ACCOUNTS_URL_INTERNAL=http://huly.local:3003
       - ACCOUNTS_URL=http://huly.local:3003
       - STATS_URL=http://huly.local:4901
@@ -311,7 +311,7 @@ services:
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - REGION=
       - SERVER_PORT=3334
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ENABLE_COMPRESSION=true
       - STATS_URL=http://huly.local:4901
       - FULLTEXT_URL=http://huly.local:4710
@@ -344,7 +344,7 @@ services:
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - SERVER_PORT=3335
       - REGION=europe
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - ENABLE_COMPRESSION=true
       - FULLTEXT_URL=http://huly.local:4710
       - STATS_URL=http://huly.local:4901
@@ -368,7 +368,7 @@ services:
     ports:
       - 4007:4004
     environment:
-      - SECRET=secret
+      - SECRET=test-only-secret
       - STATS_URL=http://huly.local:4901
   fulltext:
     image: platformcollective/fulltext
@@ -383,7 +383,7 @@ services:
       - 4710:4710
     environment:
       - PORT=4710
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - DB_URL=${DB_URL}
       - FULLTEXT_DB_URL=http://huly.local:9201
@@ -405,7 +405,7 @@ services:
     environment:
       - PORT=4711
       - REGION=europe
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - DB_URL=${DB_EU_URL}
       - FULLTEXT_DB_URL=http://huly.local:9201
@@ -423,7 +423,7 @@ services:
       - 'huly.local:host-gateway'
     restart: unless-stopped
     environment:
-      - SERVER_SECRET=secret
+      - SERVER_SECRET=test-only-secret
       - MONGO_URL=${MONGO_URL}
       - QUEUE_CONFIG=${QUEUE_CONFIG}
       - ACCOUNTS_URL=http://huly.local:3000

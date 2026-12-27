@@ -49,7 +49,7 @@ export function configFromEnv (): PerfConfig {
     workspace: process.env.PERF_WORKSPACE ?? 'api-tests',
     regionWorkspace: process.env.PERF_REGION_WORKSPACE ?? 'api-tests-cr',
     writeWorkspace: process.env.PERF_WRITE_WORKSPACE ?? 'perf-write',
-    secret: process.env.PERF_SECRET ?? 'secret'
+    secret: process.env.PERF_SECRET ?? 'test-only-secret'
   }
 }
 

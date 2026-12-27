@@ -54,7 +54,7 @@ services:
       - 4031:4031
     environment:
       - PORT=4031
-      - SECRET=secret
+      - SECRET=test-only-secret
       - ACCOUNTS_URL=http://account:3003
       - STATS_URL=http://stats:4901
       - STREAM_URL=http://localhost:1081/recording

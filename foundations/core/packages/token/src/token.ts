@@ -52,10 +52,21 @@ const requireSecret = (secret: string): string => {
   return secret
 }
 
-/** Require a configured token secret before starting a service. */
+/** Values published in this repository. Anyone can sign a valid token for a service that uses one. */
+const publicSecrets = ['secret', 'dev-only-token-secret-change-before-deployment']
+
+/**
+ * Require a configured token secret before starting a service.
+ * Published values are accepted only outside production, for local runs. The service images set NODE_ENV=production.
+ */
 export function requireTokenSecret (secret: string | undefined, variable = 'SECRET'): string {
   if (secret == null || secret.trim() === '') {
     throw new TokenError(`${variable} must be set to a non-empty value`)
+  }
+  // Read through a variable: esbuild replaces process.env.NODE_ENV with a constant when the package is built.
+  const env = process.env
+  if (env.NODE_ENV === 'production' && publicSecrets.includes(secret.trim())) {
+    throw new TokenError(`${variable} must not be a publicly known default value`)
   }
   return secret
 }

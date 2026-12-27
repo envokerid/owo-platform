@@ -5,7 +5,7 @@ export MINIO_ENDPOINT=localhost:9002
 export ACCOUNTS_URL=http://localhost:3003
 export MONGO_URL=mongodb://localhost:27018/?directConnection=true
 export ELASTIC_URL=http://localhost:9201
-export SERVER_SECRET=secret
+export SERVER_SECRET=test-only-secret
 
 location="${1:-./sanity-ws}"
 
