@@ -137,5 +137,8 @@ CLAUDE.local.md
 /dev/prod/public/config-prod.json
 /dev/prod/public/config-staging.json
 
-.agents/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/dev-environment/
 skills-lock.json

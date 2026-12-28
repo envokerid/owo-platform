@@ -1,0 +1,49 @@
+# Optional: meetings. Added by "dev-env.sh up --meetings".
+services:
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    command:
+      - --config-body
+      - |
+        port: 7880
+        rtc:
+          node_ip: ${DEV_BIND}
+          use_external_ip: false
+          udp_port: 7882
+          tcp_port: 7881
+        webhook:
+          api_key: devkey
+          urls: ['http://love:8097/webhook']
+    environment:
+      LIVEKIT_KEYS: 'devkey: ${LIVEKIT_API_SECRET}'
+    ports:
+      - ${DEV_BIND}:7880:7880
+      - ${DEV_BIND}:7881:7881
+      - ${DEV_BIND}:7882:7882/udp
+    restart: unless-stopped
+  love:
+    image: ${DEV_PROJECT}/love
+    pull_policy: never
+    extra_hosts:
+      - huly.local:${DEV_HOST_IP}
+    depends_on: [livekit, redpanda, account]
+    environment:
+      PORT: '8097'
+      SECRET: ${SECRET}
+      ACCOUNTS_URL: http://huly.local:3000
+      REGION: cockroach
+      QUEUE_CONFIG: ${QUEUE_CONFIG}
+      STORAGE_CONFIG: ${STORAGE_CONFIG}
+      # Recording needs S3 storage. A name that matches no storage turns it off.
+      STORAGE_PROVIDER_NAME: recording-off
+      LIVEKIT_HOST: http://livekit:7880
+      LIVEKIT_PROJECT: ${LIVEKIT_PROJECT}
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+    ports:
+      - ${DEV_BIND}:8097:8097
+    restart: unless-stopped
+  front:
+    environment:
+      LOVE_ENDPOINT: http://huly.local:8097
+      LIVEKIT_WS: ws://huly.local:7880

@@ -1,0 +1,152 @@
+# Layered over dev/docker-compose.yaml and docker-compose.min.yaml by dev-env.sh.
+# Uses images built from this checkout and publishes ports on DEV_BIND only.
+x-hosts: &hosts
+  extra_hosts: !override
+    - huly.local:${DEV_HOST_IP}
+services:
+  stream:
+    <<: *hosts
+    container_name: !reset null
+    image: ${DEV_PROJECT}/stream
+    pull_policy: never
+    environment:
+      # With tracing on, the service stops at start: conflicting Schema URL
+      STREAM_OTEL_ENABLED: 'false'
+    ports: !override
+      - ${DEV_BIND}:1080:1080
+  media:
+    <<: *hosts
+    container_name: !reset null
+    image: ${DEV_PROJECT}/media
+    pull_policy: never
+  cockroach:
+    <<: *hosts
+    ports: !override
+      - ${DEV_BIND}:26257:26257
+      - ${DEV_BIND}:8089:8080
+  redpanda:
+    <<: *hosts
+    container_name: !reset null
+    ports: !override
+      - ${DEV_BIND}:18081:18081
+      - ${DEV_BIND}:18082:18082
+      - ${DEV_BIND}:19092:19092
+      - ${DEV_BIND}:19644:9644
+  redpanda_console:
+    <<: *hosts
+    ports: !override
+      - ${DEV_BIND}:8000:8080
+  minio:
+    <<: *hosts
+    ports: !override
+      - ${DEV_BIND}:9000:9000
+      - ${DEV_BIND}:9001:9001
+  account:
+    <<: *hosts
+    image: ${DEV_PROJECT}/account
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:3000:3000
+  workspace_cockroach:
+    <<: *hosts
+    image: ${DEV_PROJECT}/workspace
+    pull_policy: never
+  collaborator:
+    <<: *hosts
+    image: ${DEV_PROJECT}/collaborator
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:3078:3078
+  front:
+    <<: *hosts
+    image: ${DEV_PROJECT}/front
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:8087:8080
+      - ${DEV_BIND}:8088:8080
+    environment:
+      # Not part of this stack. Empty values stop the browser from calling them.
+      PREVIEW_URL: ''
+      GMAIL_URL: ''
+      CALENDAR_URL: ''
+      TELEGRAM_URL: ''
+      GITHUB_URL: ''
+      PRINT_URL: ''
+      SIGN_URL: ''
+      PAYMENT_URL: ''
+      BACKUP_URL: ''
+      LINK_PREVIEW_URL: ''
+  transactor_cockroach:
+    <<: *hosts
+    image: ${DEV_PROJECT}/transactor
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:3332:3332
+  rekoni:
+    <<: *hosts
+    image: ${DEV_PROJECT}/rekoni-service
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:4004:4004
+  analytics:
+    <<: *hosts
+    image: ${DEV_PROJECT}/analytics-collector
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:4017:4017
+  export:
+    <<: *hosts
+    image: ${DEV_PROJECT}/export
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:4009:4009
+  datalake:
+    <<: *hosts
+    image: ${DEV_PROJECT}/datalake
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:4030:4030
+  hulylake:
+    <<: *hosts
+    image: ${DEV_PROJECT}/hulylake
+    pull_policy: never
+    ports: !override
+      - ${DEV_BIND}:8096:8096
+  time-machine:
+    <<: *hosts
+    image: ${DEV_PROJECT}/worker
+    pull_policy: never
+  events-processor:
+    <<: *hosts
+    image: ${DEV_PROJECT}/events-processor
+    pull_policy: never
+  jaeger:
+    <<: *hosts
+    ports: !override
+      - ${DEV_BIND}:16686:16686
+      - ${DEV_BIND}:4317:4317
+      - ${DEV_BIND}:4318:4318
+  devserver:
+    <<: *hosts
+    image: platformcollective/base-slim:v20261102
+    user: ${DEV_UID}:${DEV_GID}
+    working_dir: ${DEV_REPO}/dev/prod
+    entrypoint: [node_modules/.bin/webpack, serve]
+    environment:
+      HOME: /tmp
+      NODE_ENV: development
+      CLIENT_TYPE: dev-server
+      USE_CACHE: 'false'
+      NODE_OPTIONS: --max-old-space-size=8192
+      # Without it: Cannot find module 'sass'
+      NODE_PATH: ${DEV_REPO}/common/temp/node_modules/.pnpm/node_modules:${DEV_REPO}/dev/prod/node_modules
+    volumes:
+      - ${DEV_REPO}:${DEV_REPO}:ro
+      - ${DEV_CONFIG}:${DEV_REPO}/dev/prod/public/config.json:ro
+    ports:
+      - ${DEV_BIND}:8080:8080
+    restart: unless-stopped
+volumes:
+  cockroach_db:
+    labels:
+      dev-environment: 'yes'
