@@ -43,6 +43,7 @@ cd "$(git rev-parse --show-toplevel)/.agents/skills/dev-environment"
 ./dev-env.sh status
 ./dev-env.sh logs devserver     # or any service; without a name, all of them
 ./dev-env.sh restart front      # without a name, everything
+./dev-env.sh reload account     # restart services by themselves after code changes, see below
 ./dev-env.sh stop               # keeps containers and data
 ./dev-env.sh down               # removes containers, keeps data
 ```
@@ -71,9 +72,25 @@ ssh $(for p in 8080 8087 3000 3332 3078 4030 8096 4009 4004 1080 4017; do printf
 ## After code changes
 
 - **Browser code** (`plugins/`, `packages/`): nothing to do, the dev server picks it up.
-- **A service**: rebuild its image and start again, for example `./dev-env.sh images account && ./dev-env.sh up`.
-- **`models/`**: rebuild `transactor` and `workspace`, then `up`.
+- **A service**: use `reload`, or rebuild its image and start again, for example `./dev-env.sh images account && ./dev-env.sh up`.
+- **`models/`**: rebuild `transactor` and `workspace`, then `up`, also when `reload` is running.
 - **New dependencies or a pull**: run the install, build and validate steps again.
+
+### Reload services without building images
+
+With the environment running, name the services you work on:
+
+```bash
+./dev-env.sh reload transactor account
+```
+
+Leave it running. When you save a file in a service, or in a shared package it uses, the service restarts with the new code after 2 to 6 seconds. It does not answer for 1 to 2 of those seconds. No image or Rush build is needed. Ctrl-C ends it.
+
+- **Covered:** `transactor`, `front` (its server part), `account`, `workspace`, `collaborator`, `media`, `analytics-collector`, `datalake`, `export`, `worker`, `events-processor`, `love` and `ai-bot`. Without a name, all of these that are running; that takes about 4 GB of memory and most of a processor core, and a change in a shared package takes up to 12 seconds.
+- **Not covered:** `rekoni-service`, `hulylake` and `stream`. Rebuild their images. The same goes for a changed `Dockerfile` and other files in an image, and for `models/`: the transactor reads its model from a file in its image.
+- **The code does not build:** the error is printed and the last working version keeps running. Type errors are not found; run `validate` for those.
+- **The code builds but stops at start:** the service's last output is printed. The service stays down until the next good save.
+- **Going back:** the new code stays in the containers, also after `stop`, until the next `up`, which starts them from their images again. To keep a change, rebuild the image. While `reload` runs, it puts the new code back after an `up`. Let an `up` finish before you start `reload` or save.
 
 ## Optional extras
 

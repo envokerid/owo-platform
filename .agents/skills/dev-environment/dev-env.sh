@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the development stack under its own Compose project, on a private address.
-# Usage: dev-env.sh images|up|status|logs|stop|restart|down   (see SKILL.md)
+# Usage: dev-env.sh images|up|reload|status|logs|stop|restart|down   (see SKILL.md)
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -8,7 +8,7 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 export DEV_REPO=$repo DEV_UID=${UID:-$(id -u)} DEV_GID=$(id -g)
 export DEV_PROJECT=${DEV_PROJECT:-platform-dev}
 state=${XDG_CONFIG_HOME:-$HOME/.config}/$DEV_PROJECT
-export DEV_CONFIG=$state/config.json
+export DEV_CONFIG=$state/config.json DEV_RELOAD=$state/reload
 
 die() { echo "dev-env: $*" >&2; exit 1; }
 
@@ -93,6 +93,41 @@ build_images() {
   for entry in "${todo[@]}"; do read -r name dir <<<"$entry"; build "$name" "$dir"; done
 }
 
+# Runs until Ctrl-C. The changed code stays in the containers until the next up.
+reload() {
+  local only=("$@") covered=() todo=() running name dir package
+  running=$(dc ps --format '{{.Image}}')
+  for entry in "${images[@]}"; do
+    read -r name dir package <<<"$entry"
+    # These two are not Node, and rekoni has a bundle script of its own.
+    case $name in hulylake | stream | rekoni-service) continue ;; esac
+    covered+=("$name")
+    if [ ${#only[@]} -gt 0 ]; then
+      [[ " ${only[*]} " == *" $name "* ]] || continue
+    else
+      grep -qx "$DEV_PROJECT/$name" <<<"$running" || continue
+    fi
+    todo+=("$name=$dir")
+  done
+  for name in "${only[@]}"; do
+    [[ " ${covered[*]} " == *" $name "* ]] || die "reload does not cover $name, only: ${covered[*]}"
+  done
+  [ ${#todo[@]} -gt 0 ] || die "nothing is running: dev-env.sh up"
+  exec node "$here/reload.js" "${todo[@]}"
+}
+
+# Containers that reload changed are made again, so that up always runs what is in the images.
+drop_reloaded() {
+  local copy ids
+  for copy in "$DEV_RELOAD"/*.js; do
+    [ -e "$copy" ] || continue
+    ids=$(docker ps -aq --filter "label=com.docker.compose.project=$DEV_PROJECT" \
+      --filter "label=com.docker.compose.service=$(basename "$copy" .js)")
+    if [ -n "$ids" ]; then docker stop $ids >/dev/null && docker rm $ids >/dev/null; fi
+    rm "$copy"
+  done
+}
+
 # The dev server's settings: the repo's own, minus the services this stack does not run.
 write_config() {
   MEETINGS=$(extra meetings && echo 1 || true) AI=$(extra ai && echo 1 || true) node -e '
@@ -144,6 +179,7 @@ up() {
   done
   write_config
   check_ports
+  drop_reloaded
   dc up -d --remove-orphans
   echo "Waiting for the first compile, which takes a few minutes..."
   for _ in $(seq 1 120); do
@@ -168,6 +204,7 @@ command=${1:-}
 case $command in
   images) build_images "$@" ;;
   up) up "$@" ;;
+  reload) reload "$@" ;;
   status) status ;;
   logs) dc logs --tail 100 -f "$@" ;;
   stop) dc stop "$@" ;;
