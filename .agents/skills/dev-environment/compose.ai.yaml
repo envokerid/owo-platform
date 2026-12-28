@@ -1,0 +1,33 @@
+# Optional: AI chat, translation and summaries. Added by "dev-env.sh up --ai".
+services:
+  mongodb:
+    image: mongo:8
+    volumes:
+      - ai_mongo:/data/db
+    restart: unless-stopped
+  ai-bot:
+    image: ${DEV_PROJECT}/ai-bot
+    pull_policy: never
+    extra_hosts:
+      - huly.local:${DEV_HOST_IP}
+    depends_on: [mongodb, account]
+    environment:
+      SERVER_SECRET: ${SECRET}
+      MONGO_URL: mongodb://mongodb:27017
+      ACCOUNTS_URL: http://huly.local:3000
+      STORAGE_CONFIG: ${STORAGE_CONFIG}
+      FIRST_NAME: AI
+      LAST_NAME: Huly
+      AVATAR_PATH: ./avatar.png
+      PASSWORD: ${SECRET}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    ports:
+      - ${DEV_BIND}:4010:4010
+    restart: unless-stopped
+  front:
+    environment:
+      AI_URL: http://huly.local:4010
+volumes:
+  ai_mongo:
