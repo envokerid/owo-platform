@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 
+import { defaultOpenAIModel } from '@hcengineering/ai-bot'
 import { requireTokenSecret } from '@hcengineering/server-token'
 import OpenAI from 'openai'
 
@@ -61,9 +62,11 @@ const config: Config = (() => {
     AvatarContentType: process.env.AVATAR_CONTENT_TYPE ?? 'image/png',
     Password: process.env.PASSWORD ?? 'password',
     OpenAIKey: process.env.OPENAI_API_KEY ?? '',
-    OpenAIModel: (process.env.OPENAI_MODEL ?? 'gpt-4o-mini') as OpenAI.ChatModel,
-    OpenAITranslateModel: (process.env.OPENAI_TRANSLATE_MODEL ?? 'gpt-4o-mini') as OpenAI.ChatModel,
-    OpenAISummaryModel: (process.env.OPENAI_SUMMARY_MODEL ?? 'gpt-4o-mini') as OpenAI.ChatModel,
+    OpenAIModel: (process.env.OPENAI_MODEL ?? defaultOpenAIModel) as OpenAI.ChatModel,
+    OpenAITranslateModel: (process.env.OPENAI_TRANSLATE_MODEL ?? defaultOpenAIModel) as OpenAI.ChatModel,
+    OpenAISummaryModel: (process.env.OPENAI_SUMMARY_MODEL ??
+      process.env.OPENAI_MODEL ??
+      defaultOpenAIModel) as OpenAI.ChatModel,
     OpenAIBaseUrl: process.env.OPENAI_BASE_URL ?? '',
     MaxContentTokens: parseNumber(process.env.MAX_CONTENT_TOKENS) ?? 128 * 100,
     MaxHistoryRecords: parseNumber(process.env.MAX_HISTORY_RECORDS) ?? 500,

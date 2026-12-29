@@ -39,17 +39,17 @@ import core, {
 } from '@hcengineering/core'
 import { MeetingMinutes } from '@hcengineering/love'
 import { WorkspaceInfoRecord } from '@hcengineering/server-ai-bot'
-import { getAccountClient } from '@hcengineering/server-client'
+import { getAccountClient, getTransactorEndpoint } from '@hcengineering/server-client'
 import { generateToken } from '@hcengineering/server-token'
 import { htmlToMarkup, jsonToHTML, jsonToMarkup, markupToJSON } from '@hcengineering/text'
 import { encodingForModel, getEncoding } from 'js-tiktoken'
-import OpenAI from 'openai'
 
 import chunter from '@hcengineering/chunter'
 import { StorageAdapter } from '@hcengineering/server-core'
 import { buildStorageFromConfig, storageConfigFromEnv } from '@hcengineering/server-storage'
 import { markdownToMarkup, markupToMarkdown } from '@hcengineering/text-markdown'
 import config from './config'
+import { InferenceError, InferenceStore } from './inference'
 import { DbStorage } from './storage'
 import { tryAssignToWorkspace } from './utils/account'
 import { summarizeMessages, translateHtml } from './utils/openai'
@@ -65,7 +65,7 @@ export class AIControl {
 
   readonly storageAdapter: StorageAdapter
 
-  private readonly openai?: OpenAI
+  readonly inference: InferenceStore
 
   // Try to obtain the encoding for the configured model. If the model is not recognised by js-tiktoken
   // (e.g. non-OpenAI models such as Together AI Llama derivatives) we gracefully fall back to the
@@ -85,13 +85,7 @@ export class AIControl {
     private readonly storage: DbStorage,
     private readonly ctx: MeasureContext
   ) {
-    this.openai =
-      config.OpenAIKey !== ''
-        ? new OpenAI({
-            apiKey: config.OpenAIKey,
-            baseURL: config.OpenAIBaseUrl === '' ? undefined : config.OpenAIBaseUrl
-          })
-        : undefined
+    this.inference = new InferenceStore(ctx, storage.inferenceCollection)
     this.storageAdapter = buildStorageFromConfig(storageConfigFromEnv())
   }
 
@@ -158,13 +152,13 @@ export class AIControl {
     return new WorkspaceClient(
       this.storageAdapter,
       this.storage,
-      wsLoginInfo.endpoint,
+      await getTransactorEndpoint(token, 'internal'),
       token,
       wsIds,
       this.personUuid,
       this.socialIds,
       this.ctx.newChild('create-workspace', {}, { span: false }),
-      this.openai,
+      this.inference,
       this.openaiEncoding,
       info
     )
@@ -219,11 +213,9 @@ export class AIControl {
   }
 
   async translate (workspace: WorkspaceUuid, req: TranslateRequest): Promise<TranslateResponse | undefined> {
-    if (this.openai === undefined) {
-      return undefined
-    }
+    const ai = await this.inference.getInference(workspace)
     const html = jsonToHTML(markupToJSON(req.text))
-    const result = await translateHtml(this.ctx, workspace, this.openai, html, req.lang)
+    const result = await translateHtml(this.ctx, workspace, ai, html, req.lang)
     const text = result !== undefined ? htmlToMarkup(result) : req.text
     return {
       text,
@@ -235,7 +227,7 @@ export class AIControl {
     workspace: WorkspaceUuid,
     req: SummarizeMessagesRequest
   ): Promise<SummarizeMessagesResponse | undefined> {
-    if (this.openai === undefined) return
+    const ai = await this.inference.getInference(workspace)
     if (req.target === undefined || req.targetClass === undefined) return
 
     const wsClient = await this.getWorkspaceClient(workspace)
@@ -302,7 +294,7 @@ export class AIControl {
       }
     }
 
-    const summary = await summarizeMessages(this.ctx, workspace, this.openai, messagesToSummarize, req.lang)
+    const summary = await summarizeMessages(this.ctx, workspace, ai, messagesToSummarize, req.lang)
     if (summary === undefined) return
 
     const summaryMarkup = jsonToMarkup(markdownToMarkup(summary))
@@ -337,8 +329,6 @@ export class AIControl {
   }
 
   async processEvent (workspace: WorkspaceUuid, events: AIEventRequest[]): Promise<void> {
-    if (this.openai === undefined) return
-
     for (const event of events) {
       const wsClient = await this.getWorkspaceClient(workspace)
       if (wsClient === undefined) continue
@@ -346,7 +336,14 @@ export class AIControl {
     }
   }
 
+  /** Makes the assistant a member of the workspace, unless the workspace does not use AI. */
   async connect (workspace: WorkspaceUuid): Promise<void> {
+    try {
+      await this.inference.getInference(workspace)
+    } catch (err: unknown) {
+      if (err instanceof InferenceError) return
+      throw err
+    }
     await this.initWorkspaceClient(workspace)
   }
 

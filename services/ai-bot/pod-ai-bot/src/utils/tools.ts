@@ -194,7 +194,7 @@ registerTool<object>(
       parse: JSON.parse,
       parameters: {
         type: 'object',
-        required: ['fileId, folder, name'],
+        required: ['fileId', 'folder', 'name'],
         properties: {
           fileId: { type: 'string', description: 'File id to parse' },
           folder: {

@@ -16045,9 +16045,15 @@ importers:
       '@hcengineering/presentation':
         specifier: workspace:^0.7.0
         version: link:../../packages/presentation
+      '@hcengineering/setting':
+        specifier: workspace:^0.7.0
+        version: link:../setting
       '@hcengineering/ui':
         specifier: workspace:^0.7.0
         version: link:../../packages/ui
+      '@hcengineering/view-resources':
+        specifier: workspace:^0.7.0
+        version: link:../view-resources
       svelte:
         specifier: ^4.2.20
         version: 4.2.20
@@ -26781,6 +26787,12 @@ importers:
       '@hcengineering/account-client':
         specifier: workspace:^0.7.25
         version: link:../../foundations/core/packages/account-client
+      '@hcengineering/ai-bot':
+        specifier: workspace:^0.7.0
+        version: link:../ai-bot
+      '@hcengineering/ai-bot-resources':
+        specifier: workspace:^0.7.0
+        version: link:../ai-bot-resources
       '@hcengineering/analytics':
         specifier: workspace:^0.7.19
         version: link:../../foundations/core/packages/analytics
@@ -29215,7 +29227,7 @@ importers:
         version: 30.5.2(@types/node@24.13.6)(ts-node@10.9.2(@types/node@24.13.6)(typescript@5.9.3))
       jest-environment-jsdom:
         specifier: ^30.4.1
-        version: 30.5.2(bufferutil@4.0.9)(utf-8-validate@5.0.10)
+        version: 30.5.2(bufferutil@4.0.9)(utf-8-validate@6.0.5)
       prettier:
         specifier: ^3.6.2
         version: 3.6.2

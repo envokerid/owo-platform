@@ -81,7 +81,7 @@ Give the options on every `up`; without them the extras are removed again.
 
 **Meetings:** `./dev-env.sh images love`, then `./dev-env.sh up --meetings`. This adds LiveKit and the meeting service, which needs `LIVEKIT_PROJECT`; the script sets it. Browsers only allow the microphone and camera on https or `localhost`, so start Chrome with `--unsafely-treat-insecure-origin-as-secure=http://huly.local:8080`. Ports 8097, 7880, 7881 and 7882/udp must be reachable from the browser; SSH does not forward the last one, LiveKit then uses 7881.
 
-**AI chat, translation and summaries:** `./dev-env.sh images ai-bot`, then `OPENAI_API_KEY=... ./dev-env.sh up --ai`. `OPENAI_BASE_URL` and `OPENAI_MODEL` select another provider. Messages are sent to that provider. Transcription is not part of this script: it also needs `services/ai-bot/love-agent` and a Deepgram key.
+**AI chat, translation and summaries:** `./dev-env.sh images ai-bot`, then `./dev-env.sh up --ai`. No key is needed here: a workspace owner sets the provider, API key and model in the app, in Settings > Inference. Messages are sent to that provider. `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` are optional and set a default for workspaces without their own settings. Transcription is not part of this script: it also needs `services/ai-bot/love-agent` and a Deepgram key.
 
 ## When it fails
 

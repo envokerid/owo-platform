@@ -14,40 +14,60 @@
 //
 
 import { AccountUuid, MeasureContext, Ref, WorkspaceUuid } from '@hcengineering/core'
-import { countTokens } from '@hcengineering/openai'
-import { Tiktoken } from 'js-tiktoken'
-import OpenAI from 'openai'
+import OpenAI, { APIError } from 'openai'
 
 import { PersonMessage } from '@hcengineering/ai-bot'
 import contact, { Contact } from '@hcengineering/contact'
-import config from '../config'
+import { callProvider, type Inference, InferenceError } from '../inference'
 import { HistoryRecord } from '../types'
 import { WorkspaceClient } from '../workspace/workspaceClient'
 import { getTools } from './tools'
 import { pushTokensData } from '../billing'
 
+// Some services leave out the creation time
+const getDate = (created?: number): string => (created != null ? new Date(created * 1000) : new Date()).toISOString()
+
+// Open models can put their reasoning in front of the answer
+const removeReasoning = (text: string): string => text.replace(/^\s*<think>[\s\S]*?<\/think>\s*/, '')
+
+// They also like to put HTML in a code block
+const removeCodeBlock = (text: string): string => text.replace(/^\s*```(?:html)?\n([\s\S]*?)\n?```\s*$/, '$1')
+
+function getContent (response: OpenAI.ChatCompletion): string | undefined {
+  const message = response.choices?.[0]?.message
+  if (message === undefined) throw new InferenceError('unexpected-response')
+  const { content } = message
+  return content != null ? removeReasoning(content) : undefined
+}
+
 export async function translateHtml (
   ctx: MeasureContext,
   workspace: WorkspaceUuid,
-  client: OpenAI,
+  ai: Inference,
   html: string,
   lang: string
 ): Promise<string | undefined> {
-  const response = await client.chat.completions.create({
-    model: config.OpenAISummaryModel,
-    messages: [
-      {
-        role: 'system',
-        content: `Your task is to translate the text into ${lang} while preserving the html structure and metadata. Do not translate <span data-type="reference">`
-      },
-      {
-        role: 'user',
-        content: html
-      }
-    ]
-  })
+  const response = await callProvider(
+    ctx,
+    workspace,
+    async () =>
+      await ai.client.chat.completions.create({
+        model: ai.translateModel,
+        messages: [
+          {
+            role: 'system',
+            content: `Your task is to translate the text into ${lang} while preserving the html structure and metadata. Do not translate <span data-type="reference">`
+          },
+          {
+            role: 'user',
+            content: html
+          }
+        ]
+      })
+  )
 
-  const responseText = response.choices[0].message.content ?? undefined
+  const content = getContent(response)
+  const responseText = content !== undefined && !html.startsWith('```') ? removeCodeBlock(content) : content
 
   if (response.usage != null) {
     void pushTokensData(ctx, [
@@ -55,7 +75,7 @@ export async function translateHtml (
         workspace,
         reason: 'manual-translate',
         tokens: response.usage.total_tokens,
-        date: new Date(response.created * 1000).toISOString()
+        date: getDate(response.created)
       }
     ])
   }
@@ -66,7 +86,7 @@ export async function translateHtml (
 export async function summarizeMessages (
   ctx: MeasureContext,
   workspace: WorkspaceUuid,
-  client: OpenAI,
+  ai: Inference,
   messages: PersonMessage[],
   lang: string
 ): Promise<string | undefined> {
@@ -101,21 +121,26 @@ export async function summarizeMessages (
   If a bullet point implies a reference to another participant include a reference according to this format: **@Participant Name**
   The response should be translated into ${lang} regardless of the original language. Don't translate the names of the participants and leave them exactly as they appear in the text.`
 
-  const response = await client.chat.completions.create({
-    model: config.OpenAIModel,
-    messages: [
-      {
-        role: 'system',
-        content: prompt
-      },
-      // We could also pack them into separate messages,
-      // but for now it seems that this option is more preferable
-      {
-        role: 'user',
-        content: text
-      }
-    ]
-  })
+  const response = await callProvider(
+    ctx,
+    workspace,
+    async () =>
+      await ai.client.chat.completions.create({
+        model: ai.model,
+        messages: [
+          {
+            role: 'system',
+            content: prompt
+          },
+          // We could also pack them into separate messages,
+          // but for now it seems that this option is more preferable
+          {
+            role: 'user',
+            content: text
+          }
+        ]
+      })
+  )
 
   if (response.usage != null) {
     void pushTokensData(ctx, [
@@ -123,12 +148,12 @@ export async function summarizeMessages (
         workspace,
         reason: 'summarize',
         tokens: response.usage.total_tokens,
-        date: new Date(response.created * 1000).toISOString()
+        date: getDate(response.created)
       }
     ])
   }
 
-  let responseText = response.choices[0].message.content ?? undefined
+  let responseText = getContent(response)
   if (responseText === undefined) return
 
   const classURI = encodeURIComponent(contact.class.Contact)
@@ -145,69 +170,69 @@ export async function summarizeMessages (
 export async function createChatCompletion (
   ctx: MeasureContext,
   workspace: WorkspaceUuid,
-  client: OpenAI,
+  ai: Inference,
   message: OpenAI.ChatCompletionMessageParam,
   user?: string,
   history: OpenAI.ChatCompletionMessageParam[] = [],
   skipCache = true,
   reason = 'chat'
-): Promise<OpenAI.ChatCompletion | undefined> {
+): Promise<string | undefined> {
   const opt: OpenAI.RequestOptions = {}
   if (skipCache) {
     opt.headers = { 'cf-skip-cache': 'true' }
   }
-  try {
-    const response = await client.chat.completions.create(
-      {
-        messages: [...history, message],
-        model: config.OpenAIModel,
-        user,
-        stream: false
-      },
-      opt
-    )
 
-    if (response.usage != null) {
-      void pushTokensData(ctx, [
+  const response = await callProvider(
+    ctx,
+    workspace,
+    async () =>
+      await ai.client.chat.completions.create(
         {
-          workspace,
-          reason,
-          tokens: response.usage.total_tokens,
-          date: new Date(response.created * 1000).toISOString()
-        }
-      ])
-    }
+          messages: [...history, message],
+          model: ai.model,
+          user: ai.isOpenAI ? user : undefined,
+          stream: false
+        },
+        opt
+      )
+  )
 
-    return response
-  } catch (e) {
-    console.error(e)
+  if (response.usage != null) {
+    void pushTokensData(ctx, [
+      {
+        workspace,
+        reason,
+        tokens: response.usage.total_tokens,
+        date: getDate(response.created)
+      }
+    ])
   }
 
-  return undefined
+  return getContent(response)
 }
+
+const isRefused = (err: unknown): err is APIError =>
+  err instanceof APIError && [400, 404, 422].includes(err.status as number)
 
 export async function createChatCompletionWithTools (
   workspaceClient: WorkspaceClient,
-  client: OpenAI,
+  ai: Inference,
   message: OpenAI.ChatCompletionMessageParam,
   user?: AccountUuid,
   history: OpenAI.ChatCompletionMessageParam[] = [],
   skipCache = true,
   reason = 'chat'
-): Promise<
-  | {
-      completion: string | undefined
-      usage: number
-    }
-  | undefined
-> {
+): Promise<string | undefined> {
+  const { ctx } = workspaceClient
+  const workspace = workspaceClient.wsIds.uuid
   const opt: OpenAI.RequestOptions = {}
   const date = new Date()
   if (skipCache) {
     opt.headers = { 'cf-skip-cache': 'true' }
   }
-  try {
-    const res = client.beta.chat.completions.runTools(
+
+  const runTools = async (params: object = {}): Promise<{ content: string | null, usage: OpenAI.CompletionUsage }> => {
+    const res = ai.client.beta.chat.completions.runTools(
       {
         messages: [
           {
@@ -217,64 +242,63 @@ export async function createChatCompletionWithTools (
           ...history,
           message
         ],
-        model: config.OpenAIModel,
-        user,
-        tools: getTools(workspaceClient, user)
+        model: ai.model,
+        user: ai.isOpenAI ? user : undefined,
+        tools: getTools(workspaceClient, user),
+        ...params
       },
       opt
     )
 
-    const str = await res.finalContent()
-    const usage = await res.totalUsage()
-
-    if (usage != null) {
-      void pushTokensData(workspaceClient.ctx, [
-        {
-          workspace: workspaceClient.wsIds.uuid,
-          reason,
-          tokens: usage.total_tokens,
-          date: date.toISOString()
-        }
-      ])
-    }
-
-    return {
-      completion: str ?? undefined,
-      usage: usage.completion_tokens
-    }
-  } catch (e) {
-    console.error(e)
+    return { content: await res.finalContent(), usage: await res.totalUsage() }
   }
 
-  return undefined
+  // Newer OpenAI models accept tools here only without reasoning, and some models have no tools at all
+  const answer = await callProvider(ctx, workspace, async () => {
+    try {
+      return await runTools()
+    } catch (err: unknown) {
+      if (!isRefused(err)) throw err
+      if (!err.message.includes('reasoning_effort')) return undefined
+    }
+    try {
+      return await runTools({ reasoning_effort: 'none' })
+    } catch (err: unknown) {
+      if (!isRefused(err)) throw err
+      return undefined
+    }
+  })
+
+  if (answer === undefined) {
+    return await createChatCompletion(ctx, workspace, ai, message, user, history, skipCache, reason)
+  }
+
+  if (answer.usage.total_tokens > 0) {
+    void pushTokensData(ctx, [
+      {
+        workspace,
+        reason,
+        tokens: answer.usage.total_tokens,
+        date: date.toISOString()
+      }
+    ])
+  }
+
+  return answer.content != null ? removeReasoning(answer.content) : undefined
 }
 
 export async function requestSummary (
   ctx: MeasureContext,
   workspace: WorkspaceUuid,
-  aiClient: OpenAI,
-  encoding: Tiktoken,
+  ai: Inference,
   history: HistoryRecord[]
-): Promise<{
-  summary?: string
-  tokens: number
-}> {
+): Promise<string | undefined> {
   const summaryPrompt: OpenAI.ChatCompletionMessageParam = {
     content: `Summarize the following messages, keeping the key points:  ${history.map((msg) => `${msg.role}: ${msg.message}`).join('\n')}`,
     role: 'user'
   }
 
-  const response = await createChatCompletion(ctx, workspace, aiClient, summaryPrompt, undefined, [
+  return await createChatCompletion(ctx, workspace, ai, summaryPrompt, undefined, [
     { role: 'system', content: 'Make a summary of messages history' }
   ])
-
-  const summary = response?.choices[0].message.content
-
-  if (summary == null) {
-    return { tokens: 0 }
-  }
-
-  const tokens = response?.usage?.completion_tokens ?? countTokens([{ content: summary, role: 'assistant' }], encoding)
-
-  return { summary, tokens }
 }

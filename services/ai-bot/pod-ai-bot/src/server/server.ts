@@ -28,7 +28,9 @@ import { extractToken } from '@hcengineering/server-client'
 import { MeasureContext } from '@hcengineering/core'
 
 import { ApiError } from './error'
+import { addInferenceRoutes } from './inference'
 import { AIControl } from '../controller'
+import { InferenceError } from '../inference'
 
 type AsyncRequestHandler = (req: Request, res: Response, token: Token, next: NextFunction) => Promise<void>
 
@@ -38,11 +40,11 @@ const handleRequest = async (
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  const token = extractToken(req.headers)
-  if (token === undefined) {
-    throw new ApiError(401)
-  }
   try {
+    const token = extractToken(req.headers)
+    if (token === undefined) {
+      throw new ApiError(401)
+    }
     await fn(req, res, token, next)
   } catch (err: unknown) {
     next(err)
@@ -57,6 +59,8 @@ export function createServer (controller: AIControl, ctx: MeasureContext): Expre
   const app = express()
   app.use(cors())
   app.use(express.json())
+
+  addInferenceRoutes(app, controller, ctx)
 
   app.post(
     '/translate',
@@ -112,6 +116,9 @@ export function createServer (controller: AIControl, ctx: MeasureContext): Expre
       const events = Array.isArray(req.body) ? req.body : [req.body]
 
       await controller.processEvent(token.workspace, events as AIEventRequest[])
+
+      res.status(200)
+      res.json({})
     })
   )
 
@@ -183,6 +190,16 @@ export function createServer (controller: AIControl, ctx: MeasureContext): Expre
   )
 
   app.use((err: any, _req: any, res: any, _next: any) => {
+    if (err instanceof InferenceError) {
+      res.status(err.httpStatus).send({ reason: err.reason })
+      return
+    }
+    // The error of an unreadable body repeats the body, which can contain an API key
+    if (typeof err.type === 'string' && err.type.startsWith('entity.')) {
+      res.status(err.status ?? 400).send({ message: 'Bad Request' })
+      return
+    }
+
     console.log(err)
     if (err instanceof ApiError) {
       res.status(err.code).send({ code: err.code, message: err.message })
