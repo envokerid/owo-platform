@@ -186,6 +186,15 @@ describe('InferenceStore', () => {
       expect((await store.getInference(first)).client.apiKey).toBe('server-key')
     })
 
+    it('stays off and forgets the key when an owner goes back to it', async () => {
+      await store.save(first, custom())
+      await store.setEnabled(first, false)
+      await store.save(first, { provider: 'server' })
+      expect(await getReason(store.getInference(first))).toBe('off')
+      expect(await store.getSettings(first)).toMatchObject({ provider: 'server', enabled: false })
+      expect(collection.docs.get(first).key).toBeUndefined()
+    })
+
     it('can be turned off for one workspace', async () => {
       await store.setEnabled(first, false)
       expect(await getReason(store.getInference(first))).toBe('off')

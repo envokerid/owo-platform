@@ -144,7 +144,11 @@ export class InferenceStore {
   async save (workspace: WorkspaceUuid, req: InferenceConfigRequest): Promise<void> {
     if (req.provider === 'server') {
       if (getServerDefault() === undefined) throw new InferenceError('not-configured')
-      await this.collection.deleteOne({ _id: workspace })
+      // Keeps AI turned off if an owner turned it off
+      await this.collection.updateOne(
+        { _id: workspace },
+        { $set: { provider: 'server', baseUrl: null, model: '' }, $unset: { key: '' } }
+      )
       return
     }
 

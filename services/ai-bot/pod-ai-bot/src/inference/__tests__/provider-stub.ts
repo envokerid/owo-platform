@@ -89,8 +89,4 @@ export class CollectionStub {
     this.docs.set(query._id, Object.fromEntries(entries))
     return { matchedCount }
   }
-
-  async deleteOne (query: any): Promise<void> {
-    this.docs.delete(query._id)
-  }
 }
