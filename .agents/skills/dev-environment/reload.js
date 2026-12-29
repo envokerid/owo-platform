@@ -76,8 +76,8 @@ async function runningContainers () {
 
 // Docker counts only the restarts it made because the service stopped, and starts at 0 again after "docker restart".
 async function reportCrash (service, container) {
-  if (container.crashes === 0 || service.crashed === service.applied) return
-  service.crashed = service.applied
+  if (container.crashes === 0 || service.crashed) return
+  service.crashed = true
   const logs = await docker('logs', '--tail', '15', container.id)
   const output = `${logs.stdout}${logs.stderr}`
   log(service.name, `the new code STOPPED after it was started. Fix it and save again. Its last output:\n${output}`)
@@ -102,6 +102,7 @@ async function apply (service, container) {
       log(name, `restarted with the new code, ${seconds} s after the change was seen`)
     }
     service.applied = version
+    service.crashed = false
     service.failure = undefined
   } catch (err) {
     if (err.message !== service.failure) log(name, `could not update the container, trying again: ${err.message}`)
