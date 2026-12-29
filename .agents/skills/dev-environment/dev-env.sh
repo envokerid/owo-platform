@@ -109,7 +109,7 @@ reload() {
     fi
     todo+=("$name=$dir")
   done
-  for name in "${only[@]}"; do
+  for name in "$@"; do
     [[ " ${covered[*]} " == *" $name "* ]] || die "reload does not cover $name, only: ${covered[*]}"
   done
   [ ${#todo[@]} -gt 0 ] || die "nothing is running: dev-env.sh up"

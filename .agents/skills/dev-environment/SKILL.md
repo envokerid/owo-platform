@@ -89,7 +89,7 @@ Leave it running. When you save a file in a service, or in a shared package it u
 - **Covered:** `transactor`, `front` (its server part), `account`, `workspace`, `collaborator`, `media`, `analytics-collector`, `datalake`, `export`, `worker`, `events-processor`, `love` and `ai-bot`. Without a name, all of these that are running; that takes about 4 GB of memory and most of a processor core, and a change in a shared package takes up to 12 seconds.
 - **Not covered:** `rekoni-service`, `hulylake` and `stream`. Rebuild their images. The same goes for a changed `Dockerfile` and other files in an image, and for `models/`: the transactor reads its model from a file in its image.
 - **The code does not build:** the error is printed and the last working version keeps running. Type errors are not found; run `validate` for those.
-- **The code builds but stops at start:** the service's last output is printed. The service stays down until the next good save.
+- **The code builds but the service stops:** its last output is printed. Docker keeps starting it again, but it stays broken until the next good save.
 - **Going back:** the new code stays in the containers, also after `stop`, until the next `up`, which starts them from their images again. To keep a change, rebuild the image. While `reload` runs, it puts the new code back after an `up`. Let an `up` finish before you start `reload` or save.
 
 ## Optional extras

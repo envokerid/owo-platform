@@ -62,22 +62,25 @@ function bundleOptions (folder) {
 async function runningContainers () {
   const { stdout: ids } = await docker('ps', '-q', '--filter', `label=com.docker.compose.project=${project}`)
   if (ids.trim() === '') return new Map()
-  const format = '{{.Config.Image}} {{.Id}} {{.Config.WorkingDir}} {{index .Config.Labels "com.docker.compose.service"}}'
+  const service = '{{index .Config.Labels "com.docker.compose.service"}}'
+  const format = `{{.Config.Image}} {{.Id}} {{.Config.WorkingDir}} ${service} {{.RestartCount}}`
   // It fails when a container has just been removed, but still prints the others.
   const { stdout } = await docker('inspect', '-f', format, ...ids.trim().split('\n')).catch((err) => err)
   return new Map(
     stdout.trim().split('\n').map((line) => {
-      const [image, id, dir, service] = line.split(' ')
-      return [image, { id, dir, service }]
+      const [image, id, dir, service, crashes] = line.split(' ')
+      return [image, { id, dir, service, crashes: Number(crashes) }]
     })
   )
 }
 
-async function reportCrash (name, id) {
-  const { stdout } = await docker('inspect', '-f', '{{.State.Running}} {{.RestartCount}}', id)
-  if (stdout.trim() === 'true 0') return
-  const logs = await docker('logs', '--tail', '15', id)
-  log(name, `the new code STOPS AT START. Fix it and save again. Its last output:\n${logs.stdout}${logs.stderr}`)
+// Docker counts only the restarts it made because the service stopped, and starts at 0 again after "docker restart".
+async function reportCrash (service, container) {
+  if (container.crashes === 0 || service.crashed === service.applied) return
+  service.crashed = service.applied
+  const logs = await docker('logs', '--tail', '15', container.id)
+  const output = `${logs.stdout}${logs.stderr}`
+  log(service.name, `the new code STOPPED after it was started. Fix it and save again. Its last output:\n${output}`)
 }
 
 async function apply (service, container) {
@@ -98,14 +101,15 @@ async function apply (service, container) {
       const seconds = ((Date.now() - service.changed) / 1000).toFixed(1)
       log(name, `restarted with the new code, ${seconds} s after the change was seen`)
     }
-    setTimeout(() => {
-      if (service.applied === version && !service.busy) reportCrash(name, container.id).catch(() => {})
-    }, 5000)
+    service.applied = version
+    service.failure = undefined
   } catch (err) {
-    log(name, `could not update the container: ${err.message}`)
+    if (err.message !== service.failure) log(name, `could not update the container, trying again: ${err.message}`)
+    service.failure = err.message
+    return
+  } finally {
+    service.busy = false
   }
-  service.applied = version
-  service.busy = false
   await update()
 }
 
@@ -114,10 +118,19 @@ const services = process.argv.slice(2).map((arg) => {
   return { name, folder: path.join(repo, folder) }
 })
 
-// Also run on a timer: "up" can replace a container, and the new one starts from its image.
+// Also run on a timer: "up" can replace a container by one that starts from its image, Docker can fail for a
+// moment, and a service can stop some time after its start.
 async function update () {
+  const before = services.map((it) => it.applied)
   const containers = await runningContainers()
-  await Promise.all(services.map((it) => apply(it, containers.get(`${project}/${it.name}`))))
+  await Promise.all(
+    services.map(async (service, i) => {
+      const container = containers.get(`${project}/${service.name}`)
+      const current = service.bundle !== undefined && `${container?.id} ${service.bundle.hash}` === service.applied
+      if (current && service.applied === before[i]) await reportCrash(service, container)
+      else await apply(service, container)
+    })
+  )
 }
 
 async function watch (service) {
