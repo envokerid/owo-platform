@@ -25,6 +25,7 @@ import { type MeetingMinutes, type RoomLanguage } from '@hcengineering/love'
 import { getMetadata } from '@hcengineering/platform'
 import presentation from '@hcengineering/presentation'
 
+import { showInferenceError } from './inference'
 import aiBot from './plugin'
 
 export async function translate (text: Markup, lang: string): Promise<TranslateResponse | undefined> {
@@ -46,6 +47,7 @@ export async function translate (text: Markup, lang: string): Promise<TranslateR
       body: JSON.stringify(req)
     })
     if (!resp.ok) {
+      await showInferenceError(resp)
       return undefined
     }
 
@@ -83,6 +85,7 @@ export async function summarizeMessages (
       body: JSON.stringify(req)
     })
     if (!resp.ok) {
+      await showInferenceError(resp)
       return undefined
     }
 

@@ -59,6 +59,7 @@ import { Tiktoken } from 'js-tiktoken'
 
 import { StorageAdapter } from '@hcengineering/server-core'
 import config from '../config'
+import { getErrorMessage, type Inference, InferenceError, type InferenceStore } from '../inference'
 import { HistoryRecord } from '../types'
 import { createChatCompletionWithTools, requestSummary } from '../utils/openai'
 import { connectPlatform } from '../utils/platform'
@@ -95,7 +96,7 @@ export class WorkspaceClient {
     readonly personUuid: AccountUuid,
     readonly socialIds: SocialId[],
     readonly ctx: MeasureContext,
-    readonly openai: OpenAI | undefined,
+    readonly inference: InferenceStore,
     readonly openaiEncoding: Tiktoken,
     readonly info: WorkspaceInfoRecord | undefined
   ) {
@@ -237,24 +238,19 @@ export class WorkspaceClient {
   }
 
   private async summarizeHistory (
+    ai: Inference,
     toSummarize: WithId<HistoryRecord>[],
     user: PersonUuid,
     objectId: Ref<Doc>,
     objectClass: Ref<Class<Doc>>
   ): Promise<void> {
-    if (this.openai === undefined) return
     if (this.summarizing.has(objectId)) {
       return
     }
 
     this.summarizing.add(objectId)
-    const { summary, tokens } = await requestSummary(
-      this.ctx,
-      this.wsIds.uuid,
-      this.openai,
-      this.openaiEncoding,
-      toSummarize
-    )
+    // callProvider has already logged the reason of a failure
+    const summary = await requestSummary(this.ctx, this.wsIds.uuid, ai, toSummarize).catch(() => undefined)
 
     if (summary === undefined) {
       this.ctx.error('Failed to summarize history', { objectId, objectClass, user })
@@ -269,7 +265,7 @@ export class WorkspaceClient {
       user,
       objectId,
       objectClass,
-      tokens,
+      tokens: this.countAnswerTokens(summary),
       workspace: this.wsIds.uuid
     }
 
@@ -278,6 +274,11 @@ export class WorkspaceClient {
     const newHistory = await this.dbStorage.getHistoryRecords(this.wsIds.uuid, objectId)
     this.historyMap.set(objectId, newHistory)
     this.summarizing.delete(objectId)
+  }
+
+  // The provider's own count is not used: it includes the reasoning, which is not part of the history
+  private countAnswerTokens (content: string): number {
+    return countTokens([{ content, role: 'assistant' }], this.openaiEncoding)
   }
 
   private async pushHistory (
@@ -309,10 +310,18 @@ export class WorkspaceClient {
   }
 
   async processMessageEvent (event: AIEventRequest): Promise<void> {
-    if (this.openai === undefined) return
-
-    const { user, objectId, objectClass, messageClass } = event
+    const { user, objectId, objectClass } = event
     const client = await this.opClient
+
+    let ai: Inference
+    try {
+      ai = await this.inference.getInference(this.wsIds.uuid)
+    } catch (err: unknown) {
+      if (!(err instanceof InferenceError)) throw err
+      await this.sendAnswer(client, event, getErrorMessage(err.reason))
+      return
+    }
+
     const accountClient = getAccountClient(this.token)
     const personUuid = this.personUuidBySocialId.get(user) ?? (await accountClient.findPersonBySocialId(user))
 
@@ -333,36 +342,38 @@ export class WorkspaceClient {
     const prompt: OpenAI.ChatCompletionMessageParam = { content: promptText, role: 'user' }
     const promptTokens = countTokens([prompt], this.openaiEncoding)
 
-    const op = client.apply(undefined, 'AIMessageRequestEvent')
-    const hierarchy = client.getHierarchy()
-
-    const space = hierarchy.isDerived(objectClass, core.class.Space) ? (objectId as Ref<Space>) : event.objectSpace
-
     const rawHistory = await this.getHistory(objectId)
     const history = this.toOpenAiHistory(rawHistory, promptTokens)
 
     if (history.length < rawHistory.length || history.length > config.MaxHistoryRecords) {
-      void this.summarizeHistory(rawHistory, personUuid, objectId, objectClass)
+      void this.summarizeHistory(ai, rawHistory, personUuid, objectId, objectClass)
     }
 
-    void this.pushHistory(promptText, prompt.role, promptTokens, personUuid, objectId, objectClass)
-
-    const chatCompletion = await createChatCompletionWithTools(
-      this,
-      this.openai,
-      prompt,
-      personUuid as AccountUuid,
-      history
-    )
-    const response = chatCompletion?.completion
-
-    if (response == null) {
+    let response: string | undefined
+    try {
+      response = await createChatCompletionWithTools(this, ai, prompt, personUuid as AccountUuid, history)
+    } catch (err: unknown) {
+      if (!(err instanceof InferenceError)) throw err
+      await this.sendAnswer(client, event, getErrorMessage(err.reason))
       return
     }
-    const responseTokens =
-      chatCompletion?.usage ?? countTokens([{ content: response, role: 'assistant' }], this.openaiEncoding)
 
-    void this.pushHistory(response, 'assistant', responseTokens, personUuid, objectId, objectClass)
+    if (response === undefined) {
+      return
+    }
+
+    // Only answered messages are kept, because some models require user and assistant to alternate
+    await this.pushHistory(promptText, prompt.role, promptTokens, personUuid, objectId, objectClass)
+    void this.pushHistory(response, 'assistant', this.countAnswerTokens(response), personUuid, objectId, objectClass)
+    await this.sendAnswer(client, event, response)
+  }
+
+  private async sendAnswer (client: TxOperations, event: AIEventRequest, response: string): Promise<void> {
+    const { objectId, objectClass, messageClass } = event
+    const op = client.apply(undefined, 'AIMessageRequestEvent')
+    const hierarchy = client.getHierarchy()
+
+    const space = hierarchy.isDerived(objectClass, core.class.Space) ? (objectId as Ref<Space>) : event.objectSpace
 
     const parseResponse = jsonToMarkup(markdownToMarkup(response, { refUrl: '', imageUrl: '' }))
 

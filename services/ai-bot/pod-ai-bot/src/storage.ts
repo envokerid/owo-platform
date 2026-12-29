@@ -19,6 +19,7 @@ import { Doc, Ref, SortingOrder, WorkspaceUuid } from '@hcengineering/core'
 import { WorkspaceInfoRecord } from '@hcengineering/server-ai-bot'
 
 import config from './config'
+import { type InferenceRecord } from './inference'
 import { HistoryRecord } from './types'
 
 const clientRef: MongoClientReference = getMongoClient(config.MongoURL)
@@ -42,10 +43,12 @@ export async function getDbStorage (): Promise<DbStorage> {
 export class DbStorage {
   private readonly workspacesInfoCollection: Collection<WorkspaceInfoRecord>
   private readonly historyCollection: Collection<HistoryRecord>
+  readonly inferenceCollection: Collection<InferenceRecord>
 
   constructor (private readonly db: Db) {
     this.workspacesInfoCollection = this.db.collection<WorkspaceInfoRecord>('workspacesInfo')
     this.historyCollection = this.db.collection<HistoryRecord>('history')
+    this.inferenceCollection = this.db.collection<InferenceRecord>('inference')
   }
 
   async addHistoryRecord (record: HistoryRecord): Promise<ObjectId> {

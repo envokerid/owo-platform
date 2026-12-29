@@ -15,6 +15,7 @@
 
 import { type Resources } from '@hcengineering/platform'
 
+export * from './inference'
 export * from './requests'
 export * from './utils'
 

@@ -365,6 +365,20 @@ export function createModel (builder: Builder): void {
     setting.class.WorkspaceSettingCategory,
     core.space.Model,
     {
+      name: 'inference',
+      label: setting.string.Inference,
+      keywords: [setting.string.InferenceKeywords],
+      icon: setting.icon.Inference,
+      component: setting.component.Inference,
+      order: 1250,
+      role: AccountRole.Owner
+    },
+    setting.ids.Inference
+  )
+  builder.createDoc(
+    setting.class.WorkspaceSettingCategory,
+    core.space.Model,
+    {
       name: 'classes',
       label: setting.string.Classes,
       icon: setting.icon.Clazz,

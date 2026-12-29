@@ -73,6 +73,7 @@ import Mailboxes from './components/Mailboxes.svelte'
 import GuestPermissionsSettings from './components/GuestPermissionsSettings.svelte'
 import ApiTokens from './components/ApiTokens.svelte'
 import OfficeSettings from './components/OfficeSettings.svelte'
+import Inference from './components/Inference.svelte'
 import BaseIntegrationState from './components/integrations/BaseIntegrationState.svelte'
 import IntegrationStateRow from './components/integrations/IntegrationStateRow.svelte'
 import EmployeeRefEditor from './components/typeEditors/EmployeeRefEditor.svelte'
@@ -164,6 +165,7 @@ export default async (): Promise<Resources> => ({
     Mailboxes,
     GuestPermissionsSettings,
     OfficeSettings,
+    Inference,
     AddSocialId,
     AddEmailSocialId,
     EmployeeRefEditor,

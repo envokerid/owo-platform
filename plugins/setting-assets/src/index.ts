@@ -37,6 +37,7 @@ loadMetadata(setting.icon, {
   Relations: `${icons}#relation`,
   Mailbox: `${icons}#mailbox`,
   OfficeSettings: `${icons}#office`,
+  Inference: `${icons}#inference`,
   Reset: `${icons}#reset`,
   ApiToken: `${icons}#apiToken`
 })

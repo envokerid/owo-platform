@@ -131,7 +131,7 @@ up() {
   for arg in "$@"; do
     case $arg in
       --meetings) echo meetings >>"$state/extras" ;;
-      --ai) [ -n "${OPENAI_API_KEY:-}" ] || die "--ai needs OPENAI_API_KEY"; echo ai >>"$state/extras" ;;
+      --ai) echo ai >>"$state/extras" ;;
       *) die "unknown option $arg" ;;
     esac
   done
