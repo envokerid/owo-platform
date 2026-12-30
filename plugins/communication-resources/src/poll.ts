@@ -98,10 +98,28 @@ export async function addPollToCard (card: Ref<Poll>, applet: Applet, params: Po
   if (poll === undefined || poll.messageId != null) return
 
   const { messageId } = await communicationClient.createMessage(poll._id, poll._class, '')
-  await communicationClient.attachmentPatch<AppletParams>(poll._id, messageId, {
-    add: [{ mimeType: applet.type, params: { ...params, id: poll._id } }]
-  })
-  await client.update(poll, { messageId })
+  let linked = false
+  try {
+    const op = client
+      .apply(`add-poll-${poll._id}`)
+      .notMatch<Poll>(communication.type.Poll, { _id: poll._id, messageId: { $exists: true } })
+    await op.update(poll, { messageId })
+    linked = (await op.commit()).result
+
+    if (linked) {
+      await communicationClient.attachmentPatch<AppletParams>(poll._id, messageId, {
+        add: [{ mimeType: applet.type, params: { ...params, id: poll._id } }]
+      })
+    } else {
+      await communicationClient.removeMessage(poll._id, messageId)
+    }
+  } catch (err) {
+    await communicationClient.removeMessage(poll._id, messageId)
+    if (linked) {
+      await client.update(poll, { $unset: { messageId: true } })
+    }
+    throw err
+  }
 }
 
 export function getPollTitle (attachment: AppletAttachment): string {

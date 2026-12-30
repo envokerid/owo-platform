@@ -11,6 +11,11 @@ const mockFindOne = jest.fn()
 const mockUpdate = jest.fn()
 const mockCreateMessage = jest.fn()
 const mockAttachmentPatch = jest.fn()
+const mockRemoveMessage = jest.fn()
+const mockApply = jest.fn()
+const mockNotMatch = jest.fn()
+const mockLink = jest.fn()
+const mockCommit = jest.fn()
 
 jest.mock('@hcengineering/contact-resources', () => ({
   CombineAvatars: jest.requireActual('./AvatarsTestHost.svelte').default,
@@ -18,8 +23,12 @@ jest.mock('@hcengineering/contact-resources', () => ({
 }))
 jest.mock('@hcengineering/contact', () => ({ __esModule: true, default: { class: { Person: 'person' } } }))
 jest.mock('@hcengineering/presentation', () => ({
-  getClient: () => ({ findOne: mockFindOne, update: mockUpdate }),
-  getCommunicationClient: () => ({ createMessage: mockCreateMessage, attachmentPatch: mockAttachmentPatch })
+  getClient: () => ({ findOne: mockFindOne, update: mockUpdate, apply: mockApply }),
+  getCommunicationClient: () => ({
+    createMessage: mockCreateMessage,
+    attachmentPatch: mockAttachmentPatch,
+    removeMessage: mockRemoveMessage
+  })
 }))
 jest.mock('../plugin', () => ({ __esModule: true, default: { type: { Poll: 'poll-type' } } }))
 
@@ -55,30 +64,54 @@ describe('adding a poll to a card created in Cards', () => {
     mode: 'single'
   }
 
+  const poll = { _id: cardId, _class: 'poll-type' }
+
   beforeEach(() => {
-    jest.clearAllMocks()
+    jest.resetAllMocks()
+    mockFindOne.mockResolvedValue(poll)
     mockCreateMessage.mockResolvedValue({ messageId: 'message' })
+    mockCommit.mockResolvedValue({ result: true })
+    const op = { notMatch: mockNotMatch, update: mockLink, commit: mockCommit }
+    mockApply.mockReturnValue(op)
+    mockNotMatch.mockReturnValue(op)
   })
 
   it('posts the poll in the card and links its votes to the card', async () => {
-    const poll = { _id: cardId, _class: 'poll-type' }
-    mockFindOne.mockResolvedValue(poll)
-
     await addPollToCard(cardId, applet, params)
 
     expect(mockCreateMessage).toHaveBeenCalledWith(cardId, 'poll-type', '')
+    expect(mockLink).toHaveBeenCalledWith(poll, { messageId: 'message' })
     expect(mockAttachmentPatch).toHaveBeenCalledWith(cardId, 'message', {
       add: [{ mimeType: applet.type, params: { ...params, id: cardId } }]
     })
-    expect(mockUpdate).toHaveBeenCalledWith(poll, { messageId: 'message' })
+    expect(mockRemoveMessage).not.toHaveBeenCalled()
   })
 
   it('does not add a second poll', async () => {
-    mockFindOne.mockResolvedValue({ _id: cardId, _class: 'poll-type', messageId: 'message' })
+    mockFindOne.mockResolvedValue({ ...poll, messageId: 'message' })
 
     await addPollToCard(cardId, applet, params)
 
     expect(mockCreateMessage).not.toHaveBeenCalled()
+  })
+
+  it('removes its message when somebody else added a poll at the same time', async () => {
+    mockCommit.mockResolvedValue({ result: false })
+
+    await addPollToCard(cardId, applet, params)
+
+    expect(mockNotMatch).toHaveBeenCalledWith('poll-type', { _id: cardId, messageId: { $exists: true } })
+    expect(mockRemoveMessage).toHaveBeenCalledWith(cardId, 'message')
+    expect(mockAttachmentPatch).not.toHaveBeenCalled()
     expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it('leaves the card without a poll when the options cannot be saved', async () => {
+    mockAttachmentPatch.mockRejectedValue(new Error('offline'))
+
+    await expect(addPollToCard(cardId, applet, params)).rejects.toThrow('offline')
+
+    expect(mockRemoveMessage).toHaveBeenCalledWith(cardId, 'message')
+    expect(mockUpdate).toHaveBeenCalledWith(poll, { $unset: { messageId: true } })
   })
 })
