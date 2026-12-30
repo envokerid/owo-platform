@@ -32,6 +32,7 @@ export default mergeIds(communicationId, communication, {
   },
   poll: {
     PollPresenter: '' as AnyComponent,
+    AddPollButton: '' as AnyComponent,
     CreatePoll: '' as AnyComponent,
     PollPreview: '' as AnyComponent,
     CreatePollFn: '' as AppletCreateFnResource,

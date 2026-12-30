@@ -17,9 +17,9 @@
   import { notEmpty } from '@hcengineering/core'
   import contact from '@hcengineering/contact'
 
-  export let value: UserVote[]
+  export let value: UserVote[] | undefined
 
-  $: employees = value.map((it) => $employeeByAccountStore.get(it.account)?._id).filter(notEmpty)
+  $: employees = (value ?? []).map((it) => $employeeByAccountStore.get(it.account)?._id).filter(notEmpty)
 </script>
 
 <CombineAvatars _class={contact.class.Person} items={employees} limit={5} size="card" />

@@ -27,7 +27,7 @@ export interface UserVote {
 }
 
 export interface Poll extends Card {
-  messageId: MessageID
+  messageId?: MessageID
   totalVotes: number
 
   userVotes?: UserVote[]

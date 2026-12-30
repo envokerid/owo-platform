@@ -13,7 +13,7 @@
 
 import { ArrOf, type Builder, Model, TypeAny, TypeNumber, TypeRef } from '@hcengineering/model'
 import core, { TAttachedDoc, TConfiguration, TDoc } from '@hcengineering/model-core'
-import { type Class, type Domain, DOMAIN_MODEL, type Ref } from '@hcengineering/core'
+import { AccountRole, type Class, type Domain, DOMAIN_MODEL, type Ref } from '@hcengineering/core'
 import { type Asset, type IntlString } from '@hcengineering/platform'
 import {
   type Applet,
@@ -30,6 +30,7 @@ import {
 import { PaletteColorIndexes } from '@hcengineering/ui/src/colors'
 import { type AppletType } from '@hcengineering/communication-types'
 import card, { createSystemType } from '@hcengineering/model-card'
+import presentation from '@hcengineering/model-presentation'
 import type { AnyComponent } from '@hcengineering/ui'
 import contact, { type PersonSpace } from '@hcengineering/contact'
 import { type Card, type MasterTag } from '@hcengineering/card'
@@ -167,5 +168,11 @@ function definePoll (builder: Builder): void {
     attribute: 'userVotes',
     type: communication.type.Poll,
     component: communication.poll.UserVoteActivityPresenter
+  })
+
+  builder.createDoc(presentation.class.ComponentPointExtension, core.space.Model, {
+    extension: card.extensions.EditCardHeaderExtension,
+    component: communication.poll.AddPollButton,
+    accessLevel: AccountRole.User
   })
 }
