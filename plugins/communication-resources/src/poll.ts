@@ -20,10 +20,10 @@ import {
   type Ref,
   type Timestamp
 } from '@hcengineering/core'
-import { type Poll, type PollAnswer } from '@hcengineering/communication'
+import { type Applet, type Poll, type PollAnswer } from '@hcengineering/communication'
 import { getClient, getCommunicationClient } from '@hcengineering/presentation'
 import { type Card } from '@hcengineering/card'
-import { type AppletAttachment, type MessageID } from '@hcengineering/communication-types'
+import { type AppletAttachment, type AppletParams, type MessageID } from '@hcengineering/communication-types'
 
 import communication from './plugin'
 
@@ -84,6 +84,24 @@ export async function createPoll (parent: Card, message: MessageID, params: Poll
 
   await client.createDoc(communication.type.Poll, parent.space, filledData, params.id)
   await communicationClient.attachThread(parent._id, message, params.id, communication.type.Poll)
+}
+
+/**
+ * Posts the poll as a message in its own card. The question and the options are kept only in a message,
+ * so a Poll card that was not created from one has nothing to vote on.
+ */
+export async function addPollToCard (card: Ref<Poll>, applet: Applet, params: PollConfig): Promise<void> {
+  const client = getClient()
+  const communicationClient = getCommunicationClient()
+
+  const poll = await client.findOne<Poll>(communication.type.Poll, { _id: card })
+  if (poll === undefined || poll.messageId != null) return
+
+  const { messageId } = await communicationClient.createMessage(poll._id, poll._class, '')
+  await communicationClient.attachmentPatch<AppletParams>(poll._id, messageId, {
+    add: [{ mimeType: applet.type, params: { ...params, id: poll._id } }]
+  })
+  await client.update(poll, { messageId })
 }
 
 export function getPollTitle (attachment: AppletAttachment): string {

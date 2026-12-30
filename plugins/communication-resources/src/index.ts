@@ -16,6 +16,7 @@
 import { type Resources } from '@hcengineering/platform'
 
 import PollPresenter from './components/poll/PollPresenter.svelte'
+import AddPollButton from './components/poll/AddPollButton.svelte'
 import CreatePoll from './components/poll/CreatePoll.svelte'
 import PollPreview from './components/poll/PollPreview.svelte'
 import UserVoteActivityPresenter from './components/poll/UserVoteActivityPresenter.svelte'
@@ -61,6 +62,7 @@ export default async (): Promise<Resources> => ({
   },
   poll: {
     PollPresenter,
+    AddPollButton,
     CreatePoll,
     PollPreview,
     CreatePollFn: createPoll,
