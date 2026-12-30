@@ -21,7 +21,7 @@ import {
   type Timestamp
 } from '@hcengineering/core'
 import { type Applet, type Poll, type PollAnswer } from '@hcengineering/communication'
-import { getClient, getCommunicationClient } from '@hcengineering/presentation'
+import { getClient, getClientWithTxErrors, getCommunicationClient } from '@hcengineering/presentation'
 import { type Card } from '@hcengineering/card'
 import { type AppletAttachment, type AppletParams, type MessageID } from '@hcengineering/communication-types'
 
@@ -91,34 +91,29 @@ export async function createPoll (parent: Card, message: MessageID, params: Poll
  * so a Poll card that was not created from one has nothing to vote on.
  */
 export async function addPollToCard (card: Ref<Poll>, applet: Applet, params: PollConfig): Promise<void> {
-  const client = getClient()
+  const client = getClientWithTxErrors()
   const communicationClient = getCommunicationClient()
 
   const poll = await client.findOne<Poll>(communication.type.Poll, { _id: card })
   if (poll === undefined || poll.messageId != null) return
 
   const { messageId } = await communicationClient.createMessage(poll._id, poll._class, '')
-  let linked = false
   try {
-    const op = client
-      .apply(`add-poll-${poll._id}`)
-      .notMatch<Poll>(communication.type.Poll, { _id: poll._id, messageId: { $exists: true } })
-    await op.update(poll, { messageId })
-    linked = (await op.commit()).result
-
-    if (linked) {
-      await communicationClient.attachmentPatch<AppletParams>(poll._id, messageId, {
-        add: [{ mimeType: applet.type, params: { ...params, id: poll._id } }]
-      })
-    } else {
-      await communicationClient.removeMessage(poll._id, messageId)
-    }
+    await communicationClient.attachmentPatch<AppletParams>(poll._id, messageId, {
+      add: [{ mimeType: applet.type, params: { ...params, id: poll._id } }]
+    })
   } catch (err) {
     await communicationClient.removeMessage(poll._id, messageId)
-    if (linked) {
-      await client.update(poll, { $unset: { messageId: true } })
-    }
     throw err
+  }
+
+  const op = client
+    .apply(`add-poll-${poll._id}`)
+    .notMatch<Poll>(communication.type.Poll, { _id: poll._id, messageId: { $exists: true } })
+  await op.update(poll, { messageId })
+  const { result } = await op.commit()
+  if (!result) {
+    await communicationClient.removeMessage(poll._id, messageId)
   }
 }
 

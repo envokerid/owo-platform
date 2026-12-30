@@ -8,7 +8,6 @@ import UserVotesPresenter from '../components/poll/UserVotesPresenter.svelte'
 import { addPollToCard, type PollConfig } from '../poll'
 
 const mockFindOne = jest.fn()
-const mockUpdate = jest.fn()
 const mockCreateMessage = jest.fn()
 const mockAttachmentPatch = jest.fn()
 const mockRemoveMessage = jest.fn()
@@ -23,7 +22,7 @@ jest.mock('@hcengineering/contact-resources', () => ({
 }))
 jest.mock('@hcengineering/contact', () => ({ __esModule: true, default: { class: { Person: 'person' } } }))
 jest.mock('@hcengineering/presentation', () => ({
-  getClient: () => ({ findOne: mockFindOne, update: mockUpdate, apply: mockApply }),
+  getClientWithTxErrors: () => ({ findOne: mockFindOne, apply: mockApply }),
   getCommunicationClient: () => ({
     createMessage: mockCreateMessage,
     attachmentPatch: mockAttachmentPatch,
@@ -102,8 +101,6 @@ describe('adding a poll to a card created in Cards', () => {
 
     expect(mockNotMatch).toHaveBeenCalledWith('poll-type', { _id: cardId, messageId: { $exists: true } })
     expect(mockRemoveMessage).toHaveBeenCalledWith(cardId, 'message')
-    expect(mockAttachmentPatch).not.toHaveBeenCalled()
-    expect(mockUpdate).not.toHaveBeenCalled()
   })
 
   it('leaves the card without a poll when the options cannot be saved', async () => {
@@ -112,6 +109,14 @@ describe('adding a poll to a card created in Cards', () => {
     await expect(addPollToCard(cardId, applet, params)).rejects.toThrow('offline')
 
     expect(mockRemoveMessage).toHaveBeenCalledWith(cardId, 'message')
-    expect(mockUpdate).toHaveBeenCalledWith(poll, { $unset: { messageId: true } })
+    expect(mockLink).not.toHaveBeenCalled()
+  })
+
+  it('keeps the poll when it is unknown whether the card was linked', async () => {
+    mockCommit.mockRejectedValue(new Error('offline'))
+
+    await expect(addPollToCard(cardId, applet, params)).rejects.toThrow('offline')
+
+    expect(mockRemoveMessage).not.toHaveBeenCalled()
   })
 })
