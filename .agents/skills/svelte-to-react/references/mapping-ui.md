@@ -169,7 +169,7 @@ Base: `packages/ui/src/components`
 | `Scroller.svelte` | shared | `components/shared/scroller.tsx#Scroller` | scroll-area | 178 | 6 | fade at the edges, sticky headers, scroll buttons. Most uses need only ui/scroll-area |
 | `ScrollerBar.svelte` | primitive | `components/ui/scroll-area.tsx#ScrollBar` | scroll-area | 7 | 6 | orientation horizontal |
 | `ScrollBox.svelte` | primitive | `components/ui/scroll-area.tsx#ScrollArea` | scroll-area | 4 | 6 |  |
-| `Section.svelte` | shared | `components/shared/section.tsx#Section` | - | 15 | 6 | title with icon, content |
+| `Section.svelte` | shared | `components/shared/section.tsx#Section` | - | 15 | 8 | title with icon, content |
 | `SectionEmpty.svelte` | primitive | `components/ui/empty.tsx#Empty` | empty | 0 | 6 | unused, but the empty state of lists is ui/empty |
 | `Grid.svelte` | native | - | - | 25 | 6 | <div className='grid grid-cols-2 gap-4'> |
 | `Row.svelte` | native | - | - | 2 | 6 | <div className='col-span-full'> |
@@ -180,16 +180,16 @@ Base: `packages/ui/src/components`
 | `Switcher.svelte` | primitive | `components/ui/toggle-group.tsx#ToggleGroup` | toggle-group | 8 | 6 | type single |
 | `SwitcherBase.svelte` | primitive | `components/ui/toggle-group.tsx#ToggleGroupItem` | toggle-group | 1 | 6 |  |
 | `ModeSelector.svelte` | shared | `components/shared/mode-selector.tsx#ModeSelector` | tabs | 8 | 6 | modes of a page |
-| `AccordionItem.svelte` | primitive | `components/ui/accordion.tsx#AccordionItem` | accordion | 3 | 6 | counter and actions beside the trigger, not inside it |
-| `Expandable.svelte` | shared | `components/shared/expandable.tsx#Expandable` | collapsible | 11 | 6 | title, tools and content |
-| `ExpandCollapse.svelte` | primitive | `components/ui/collapsible.tsx#CollapsibleContent` | collapsible | 8 | 6 |  |
+| `AccordionItem.svelte` | primitive | `components/ui/accordion.tsx#AccordionItem` | accordion | 3 | 8 | counter and actions beside the trigger, not inside it |
+| `Expandable.svelte` | shared | `components/shared/expandable.tsx#Expandable` | collapsible | 11 | 8 | title, tools and content |
+| `ExpandCollapse.svelte` | primitive | `components/ui/collapsible.tsx#CollapsibleContent` | collapsible | 8 | 8 |  |
 | `Fold.svelte` | drop | - | - | 0 | - | no import and no use in any package |
-| `Chevron.svelte` | native | - | - | 9 | 6 | IconChevronDown with className 'transition-transform data-open:rotate-180' in the trigger |
-| `ShowMore.svelte` | shared | `components/shared/show-more.tsx#ShowMore` | button | 12 | 6 | shortens tall content; useElementSize |
-| `Lazy.svelte` | shared | `components/shared/lazy.tsx#Lazy` | skeleton | 10 | 6 | renders when it becomes visible; logic stays in lazy.ts |
+| `Chevron.svelte` | native | - | - | 9 | 8 | IconChevronDown with className 'transition-transform data-open:rotate-180' in the trigger |
+| `ShowMore.svelte` | shared | `components/shared/show-more.tsx#ShowMore` | button | 12 | 8 | shortens tall content; useElementSize |
+| `Lazy.svelte` | shared | `components/shared/lazy.tsx#Lazy` | skeleton | 10 | 8 | renders when it becomes visible; logic stays in lazy.ts |
 | `Panel.svelte` | shared | `components/shared/side-panel.tsx#SidePanel` | resizable, sheet | 7 | 6 | header, body and aside of an opened document |
 | `PanelInstance.svelte` | app | `app/panel-host.tsx#PanelHost` | - | 2 | 6 | shows the document of panelstore; logic stays in panelup.ts |
-| `HighlightedText.svelte` | shared | `components/shared/highlighted-text.tsx#HighlightedText` | - | 2 | 6 | logic stays in search.ts |
+| `HighlightedText.svelte` | shared | `components/shared/highlighted-text.tsx#HighlightedText` | - | 2 | 8 | logic stays in search.ts |
 
 ## Dates and times
 

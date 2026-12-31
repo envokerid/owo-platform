@@ -27,9 +27,9 @@ Base: `packages/presentation/src/components`
 | `SpacesPopup.svelte` | presentation | `components/presentation/spaces-popup.tsx#SpacesPopup` | command | 1 | 9 | live query and DocPopup |
 | `SpacesMultiPopup.svelte` | presentation | `components/presentation/spaces-multi-popup.tsx#SpacesMultiPopup` | command | 1 | 9 |  |
 | `SpaceMultiBoxList.svelte` | presentation | `components/presentation/space-multi-box-list.tsx#SpaceMultiBoxList` | button, popover | 1 | 9 |  |
-| `NavLink.svelte` | presentation | `components/presentation/nav-link.tsx#NavLink` | - | 12 | 9 | a real <a> that calls navigate; keeps modifier keys |
-| `breadcrumbs/Breadcrumbs.svelte` | presentation | `components/presentation/breadcrumbs/state-breadcrumbs.tsx#StateBreadcrumbs` | - | 1 | 9 | coloured steps of a process |
-| `breadcrumbs/BreadcrumbsElement.svelte` | presentation | `components/presentation/breadcrumbs/state-breadcrumb.tsx#StateBreadcrumb` | - | 2 | 9 |  |
+| `NavLink.svelte` | presentation | `components/presentation/nav-link.tsx#NavLink` | - | 12 | 4 | a real <a> that calls navigate; keeps modifier keys |
+| `breadcrumbs/Breadcrumbs.svelte` | presentation | `components/presentation/breadcrumbs/state-breadcrumbs.tsx#StateBreadcrumbs` | - | 1 | 4 | coloured steps of a process |
+| `breadcrumbs/BreadcrumbsElement.svelte` | presentation | `components/presentation/breadcrumbs/state-breadcrumb.tsx#StateBreadcrumb` | - | 2 | 4 |  |
 | `extensions/ComponentExtensions.svelte` | presentation | `components/presentation/extensions/component-extensions.tsx#ComponentExtensions` | - | 19 | 9 | all components of an extension point |
 | `extensions/DocCreateExtComponent.svelte` | presentation | `components/presentation/extensions/doc-create-extension.tsx#DocCreateExtension` | - | 3 | 9 |  |
 | `Card.svelte` | presentation | `components/presentation/card.tsx#Card` | dialog, button | 133 | 5 | create and edit dialog. okAction → onSubmit; slots → named props; logic stays in card-error.ts |
@@ -42,11 +42,11 @@ Base: `packages/presentation/src/components`
 
 | Svelte | Kind | React (in apps/web/src) | shadcn | Users | Package | How to replace it |
 | --- | --- | --- | --- | --- | --- | --- |
-| `FilePreview.svelte` | presentation | `components/presentation/file-preview.tsx#FilePreview` | - | 6 | 10 |  |
-| `FilePreviewPopup.svelte` | presentation | `components/presentation/file-preview-popup.tsx#FilePreviewPopup` | dialog | 6 | 10 |  |
-| `FileTypeIcon.svelte` | presentation | `components/presentation/file-type-icon.tsx#FileTypeIcon` | - | 2 | 10 |  |
-| `DownloadFileButton.svelte` | presentation | `components/presentation/download-file-button.tsx#DownloadFileButton` | - | 2 | 10 | IconButton |
-| `PDFViewer.svelte` | presentation | `components/presentation/pdf-viewer.tsx#PdfViewer` | - | 3 | 10 |  |
+| `FilePreview.svelte` | presentation | `components/presentation/file-preview.tsx#FilePreview` | - | 6 | 1 |  |
+| `FilePreviewPopup.svelte` | presentation | `components/presentation/file-preview-popup.tsx#FilePreviewPopup` | dialog | 6 | 1 |  |
+| `FileTypeIcon.svelte` | presentation | `components/presentation/file-type-icon.tsx#FileTypeIcon` | - | 2 | 1 |  |
+| `DownloadFileButton.svelte` | presentation | `components/presentation/download-file-button.tsx#DownloadFileButton` | - | 2 | 1 | IconButton |
+| `PDFViewer.svelte` | presentation | `components/presentation/pdf-viewer.tsx#PdfViewer` | - | 3 | 1 |  |
 | `Image.svelte` | presentation | `components/presentation/blob-image.tsx#BlobImage` | - | 3 | 10 | Image of a stored file with its blurhash |
 | `IconWithEmoji.svelte` | presentation | `components/presentation/icon-with-emoji.tsx#IconWithEmoji` | - | 41 | 10 |  |
 | `DrawingBoard.svelte` | presentation | `components/presentation/drawing-board.tsx#DrawingBoard` | - | 1 | 10 | canvas; logic stays in drawing.ts |
@@ -97,6 +97,6 @@ Base: `packages`
 | `theme/src/Theme.svelte` | app | `lib/theme.ts#startTheme` | - | 1 | 8 | in the foundation: functions instead of a component with contexts |
 | `theme/src/InvertedTheme.svelte` | drop | - | - | 0 | - | no import and no use in any package |
 | `panel/src/components/Panel.svelte` | presentation | `components/presentation/doc-panel.tsx#DocPanel` | - | 25 | 6 | SidePanel for a document |
-| `kanban/src/components/Kanban.svelte` | presentation | `components/presentation/kanban/kanban.tsx#Kanban` | - | 3 | 10 | board with drag and drop; the order logic moves to components/presentation/kanban/kanban-order.ts |
-| `kanban/src/components/KanbanRow.svelte` | presentation | `components/presentation/kanban/kanban-column.tsx#KanbanColumn` | - | 1 | 10 |  |
+| `kanban/src/components/Kanban.svelte` | presentation | `components/presentation/kanban/kanban.tsx#Kanban` | - | 3 | 2 | board with drag and drop; the order logic moves to lib/kanban-order.ts |
+| `kanban/src/components/KanbanRow.svelte` | presentation | `components/presentation/kanban/kanban-column.tsx#KanbanColumn` | - | 1 | 2 |  |
 | `hls/src/components/HlsVideo.svelte` | presentation | `components/presentation/hls-video.tsx#HlsVideo` | - | 2 | 1 | plyr and hls.js; destroy both in the cleanup |
