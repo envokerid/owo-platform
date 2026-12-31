@@ -11,14 +11,29 @@ import core, {
   type Ref,
   type Space,
   type Status,
-  type Tx
+  type Tx,
+  type TxCreateDoc
 } from '@hcengineering/core'
 import tracker, { IssuePriority, TimeReportDayType, type Issue, type Project } from '@hcengineering/tracker'
+import view from '@hcengineering/view'
 
 /** Fixed, so that screenshots of two runs are equal. */
 export const demoTime = Date.UTC(2026, 0, 15, 9, 30)
 
 export const demoProject = 'demo:project:Website' as Ref<Project>
+
+/** Projects without issues: a colour, no colour, an icon, an emoji. */
+export const demoMoreProjects = ['Mobile', 'Billing', 'Research', 'Party', 'Support', 'Archive'].map(
+  (name) => `demo:project:${name}` as Ref<Project>
+)
+const moreProjectLooks: Array<Pick<Project, 'icon' | 'color'>> = [
+  { color: 3 },
+  {},
+  { icon: tracker.icon.Milestone, color: 7 },
+  { icon: view.ids.IconWithEmoji, color: 0x1f389 },
+  { icon: tracker.icon.Component, color: 11 },
+  { color: 5 }
+]
 
 const longTitle =
   'Import of customer records stops without a message when the uploaded file has more than ten thousand rows and an empty first column'
@@ -74,6 +89,43 @@ export function demoTransactions (user: PersonId): Tx[] {
     demoProject
   )
 
+  const moreProjects = demoMoreProjects.map((id, i) =>
+    create<Project>(
+      tracker.class.Project,
+      core.space.Space,
+      {
+        name: id.slice(id.lastIndexOf(':') + 1),
+        description: '',
+        identifier: `P${i}`,
+        private: false,
+        archived: false,
+        members: [],
+        owners: [],
+        sequence: 0,
+        defaultTimeReportDay: TimeReportDayType.CurrentWorkDay,
+        type: tracker.ids.ClassingProjectType,
+        ...moreProjectLooks[i]
+      },
+      id
+    )
+  )
+
+  // The client of the gallery finds only what is stored as a document, so changes of the model are listed here.
+  const modelChanges = ['demo:class:Invoice', `demo:class:${'VeryLongNameOfAnAttribute'.repeat(4)}`, 'demo:class:Customer'].map(
+    (objectId, i) =>
+      create<TxCreateDoc<Doc>>(
+        core.class.TxCreateDoc,
+        core.space.Tx,
+        {
+          objectId,
+          objectClass: core.class.Class,
+          objectSpace: core.space.Model,
+          attributes: { label: `Change ${i + 1}`, extends: core.class.Doc }
+        },
+        `demo:tx:${i}`
+      )
+  )
+
   const createdIssues = issues.map(([title, status, priority], i) =>
     create<Issue & AttachedDoc>(
       tracker.class.Issue,
@@ -107,5 +159,5 @@ export function demoTransactions (user: PersonId): Tx[] {
     )
   )
 
-  return [...persons, project, ...createdIssues]
+  return [...persons, project, ...createdIssues, ...moreProjects, ...modelChanges]
 }
