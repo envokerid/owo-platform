@@ -56,6 +56,7 @@ apps/web/
 | Type | in the file that owns it, exported with it. Types of documents come from `@hcengineering/<plugin>` | `TextFieldProps` |
 | Text | `<IntlLabel label={…} params={…}/>` in markup, `useTranslate(…)` for attributes | |
 | New text | the id in the plugin as before, and the key in all 14 files of `plugins/<plugin>-assets/lang`. Shared: `packages/ui/lang` and its `plugin.ts` | |
+| Text only for developers | `getEmbeddedLabel('…')`. Also for a text from a user where an `IntlString` is needed | `devmodel` |
 | Icon of the app | `components/icons/icon-<name>.tsx`: `convert-icons.mjs <file>` writes it. Missing icon: run it, two agents get the same file | `<IconAdd/>` |
 | Icon given as data | `<Icon icon={…}/>` | `tracker.icon.Issue` |
 | Class names with conditions | `cn(…)` from `@/lib/cn` | `cn('px-2', open && 'bg-selected')` |
@@ -99,6 +100,10 @@ File names are kebab-case. Exports are named, with the PascalCase form of the fi
 
 A component for `showPopup` extends `PopupProps<Result>` and calls `onClose(result)`. `onClose()` means cancelled. The host gives the surface, the shadow, the position, Escape, the click outside and the focus: the component has none of them, only its padding and width. Its title is a `<PopupTitle>` from `@/platform/popup-context`, which also names the popup for screen readers (`className='sr-only'` when the original shows none). `usePopupGuard(() => boolean)` protects typed input.
 
+Inside `PopoverContent` or `HoverCardContent` a popup component has no host: wrap it in `<PopupContext value={undefined}>` and name the content with `aria-label`. `shared/select-field.tsx` does it.
+
+**The result of Escape and a click outside is `undefined`**, also where the original gave `false`. Callers check for the value they want, not for `false`.
+
 **Prop names** of a component that is opened by id or from reused logic stay exactly as in Svelte, because that code passes them. All others follow React: `value` and `onValueChange`, `open` and `onOpenChange`, `onSelect`, `className` last.
 
 ## Plugins
@@ -124,12 +129,16 @@ A new component that has no Svelte version gets its id as before, in `plugins/<x
 - Sizes in `rem` through Tailwind's scale, `p-4` is 1rem. The app has a small font setting that changes the root size.
 - `[…]` values only for a measure of the original that the scale does not have.
 - A colour from data (status, tag, person): `getPlatformColorDef` and the other functions in `packages/ui/src/colors.ts`, set as a variable: `style={{ '--tag-color': color }}` with `bg-(--tag-color)`.
-- A colour without a token: name it in the report. The owner of `globals.css` adds it.
+- An svg icon takes a colour from data through `fill`: `<Icon icon={…} fill={color}/>`.
+- Old variables without `theme-` in their name, such as `--dark-color` or `--divider-color`: `where.mjs` prints the nearest token. Small differences are fine.
+- The text of the original has the line height of the font. Tailwind's is larger: add `leading-5` or `leading-4.5` when the height differs in the picture.
+- A colour without a token: use the nearest and name it in the report. The owner of `globals.css` decides.
 
 ## Performance
 
 - No React Compiler and no `memo` by habit: some platform stores change their value in place, and a cached render would miss it.
-- Long lists: `content-visibility` first (`[content-visibility:auto]` with a height). Virtual scrolling only where the original has it.
+- Long lists: `[content-visibility:auto]` with a height on the rows. It does nothing for table rows: give the query a `limit` if the original has one, otherwise report the number of rows and the time.
+- An overlay per row (`HoverCard`, `DropdownMenu`) is fine. One shared overlay for the whole table is slower, because all rows render again.
 
 ## Licence
 

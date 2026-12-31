@@ -3,7 +3,7 @@
 import '@testing-library/jest-dom/vitest'
 import { addStringsLoader, platformId } from '@hcengineering/platform'
 import { loadLang as loadPlatform } from '@hcengineering/platform/lang'
-import { initThemeStore } from '@hcengineering/theme'
+import { initThemeStore, setLanguagePreference } from '@hcengineering/theme'
 import { presentationId } from '@hcengineering/presentation/src/plugin'
 import { uiId } from '@hcengineering/ui/src/plugin'
 import { cleanup } from '@testing-library/react'
@@ -20,7 +20,7 @@ window.ResizeObserver ??= class {
 Element.prototype.scrollIntoView ??= () => {}
 Element.prototype.getAnimations ??= () => []
 
-localStorage.setItem('language', 'en')
+setLanguagePreference('en')
 addStringsLoader(platformId, loadPlatform)
 addStringsLoader(uiId, async (lang) => await import(`../../../../packages/ui/lang/${lang}.json`))
 addStringsLoader(presentationId, async (lang) => await import(`../../../../packages/presentation/lang/${lang}.json`))

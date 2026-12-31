@@ -13,7 +13,7 @@ The React app is `apps/web`: React 19, Vite 8, TypeScript strict, Tailwind 4, sh
 2. **Existing TypeScript is used where it is.** Import it, never copy it. Only logic inside `.svelte` files moves.
 3. **shadcn first.** Use a component of `components/ui`, then a composition in `components/shared`. Nothing imports Base UI, lucide or a CSS file directly.
 4. **Converted components connect themselves.** When reused code imports `Foo.svelte`, the build puts the React version there, or a visible box with the path until it exists. There is no list to register in.
-5. **It looks and behaves like the original.** Same colours, sizes, texts, keys and results. Better: names for screen readers and visible focus. No redesign.
+5. **It looks and behaves like the original.** Same colours, sizes, texts, keys and results. Allowed improvements: names for screen readers, visible focus, long text that is cut instead of overflowing, and a text where a whole page, table or popup would be empty. Nothing else: no redesign.
 
 ## Read before you write
 
@@ -30,8 +30,8 @@ The React app is `apps/web`: React 19, Vite 8, TypeScript strict, Tailwind 4, sh
 
 ```bash
 nvm use                                                    # Node 24
-node common/scripts/install-run-rush.js install
-node common/scripts/install-run-rush.js validate --to @hcengineering/prod --to @hcengineering/model-all
+node common/scripts/install-run-rush.js install            # 1.5 minutes; errors about Puppeteer are harmless
+node common/scripts/install-run-rush.js validate --to @hcengineering/prod --to @hcengineering/model-all   # 2 minutes
 cd apps/web && node scripts/gallery.mjs 5180               # uses this port and the next one
 ```
 
@@ -44,7 +44,11 @@ After pulling changes of `package.json` or `rush.json`: install again. `capture.
    - `merged`: extend the named file, add its cases to that story.
    - `native`, `drop`: nothing to write.
 2. **Read the original completely**, with its styles in `packages/theme/styles` and two or three places that use it. Search with `grep -rn "<Name" plugins packages --include=*.svelte`. Note what it does on each key, when empty, with long text, while loading and after an error. Props that no caller sets are dropped.
-3. **Check the children.** `missing` means its package has to be done first: take another component. Only when nothing else is left, use `notConverted('<path>')` from `@/platform/not-converted` and list it in your report.
+3. **Check the children** that are `missing`:
+   - In the same feature or work package and small: convert it first, with its own story and test.
+   - Needed for the main use of your component: do your component later, after that package has arrived.
+   - Needed for one case only: `const HtmlViewer = notConverted('<path of the original>')` from `@/platform/not-converted`, with the props of the future component. List it in your report. `where.mjs --open` finds these places and says when to replace them by an import.
+   - `Hint`, `IconButton` or `Loading` missing: use `ui/tooltip`, `ui/button`, `ui/spinner` in their place.
 4. **Move the logic first.** Functions that `where.mjs` calls `logic` go to `lib/` with a test. Look for an existing function before writing one.
 5. **Write the component.** Order in the file: licence, imports, props interface, constants, component. One exported component per file.
 6. **Write the story**: one case for each state you noted in step 2. Then compare: `node .agents/skills/svelte-to-react/scripts/capture.mjs <story>` and look at every picture.
@@ -57,7 +61,7 @@ After pulling changes of `package.json` or `rush.json`: install again. `capture.
 - [ ] `capture.mjs` ends without an error, and you looked at every picture in light and dark.
 - [ ] Every prop and event that a caller uses has its place in the React version, or the report says why not.
 - [ ] All keys of the original work. Every control has a name, and Tab reaches it.
-- [ ] Long text, no data, loading and an error look right.
+- [ ] Long text, no data and, where the original has them, loading and an error look right. `useQuery` has no error: the platform shows it.
 - [ ] `where.mjs <file>` says `converted`.
 
 A component is `proven` only after a review by someone else.

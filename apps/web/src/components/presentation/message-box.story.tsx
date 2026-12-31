@@ -34,10 +34,12 @@ export default defineStory({
     },
     // Press the button: the spinner and the error only appear after that.
     'slow action': {
+      click: 'Ok',
       popup: 'center',
       props: { ...texts, action: async () => { await new Promise((resolve) => setTimeout(resolve, 3000)) } }
     },
     'failing action': {
+      click: 'Ok',
       popup: 'center',
       props: { ...texts, action: async () => { throw new Error('The server does not answer') } }
     }

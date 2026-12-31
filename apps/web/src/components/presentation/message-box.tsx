@@ -72,7 +72,7 @@ export function MessageBox ({
         {labelStr ?? <IntlLabel label={label} params={labelProps} />}
       </PopupTitle>
       <div className='mb-7 min-h-0 overflow-y-auto leading-4.5 wrap-break-word text-foreground'>
-        {richMessage ? <HtmlViewer /> : <IntlLabel label={message} params={params} />}
+        {richMessage ? <HtmlViewer value={message} params={params} /> : <IntlLabel label={message} params={params} />}
       </div>
       {error !== undefined && (
         <div role='alert' className='mb-4 flex shrink-0 items-center justify-center gap-2 text-destructive'>
@@ -83,7 +83,6 @@ export function MessageBox ({
       <div className='flex shrink-0 flex-row-reverse gap-2'>
         <Button
           size='lg'
-          className='px-3'
           variant={dangerous ? 'destructive' : 'default'}
           autoFocus={!dangerous}
           disabled={processing}
@@ -93,7 +92,7 @@ export function MessageBox ({
           <IntlLabel label={okLabel} />
         </Button>
         {canSubmit && (
-          <Button size='lg' className='px-3' autoFocus={dangerous} onClick={() => onClose?.(false)}>
+          <Button size='lg' autoFocus={dangerous} onClick={() => onClose?.(false)}>
             <IntlLabel label={presentation.string.Cancel} />
           </Button>
         )}

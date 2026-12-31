@@ -88,7 +88,7 @@ const styleTokens = [
   [/--global-surface-01-BackgroundColor/, 'bg-header'], [/--global-surface-02-BackgroundColor/, 'bg-background'], [/--global-popover-BackgroundColor/, 'bg-popover'],
   [/--global-(ui|subtle-ui|surface-0\d|popover)-BorderColor/, 'border-border'], [/--global-ui-hover-/, 'bg-hover'], [/--global-ui-(active|highlight)-/, 'bg-selected'],
   [/--input-BackgroundColor/, 'bg-field'], [/--input-PlaceholderColor/, 'placeholder:text-faint'],
-  [/--theme-warning-color/, 'text-warning'], [/--theme-(state-positive-color|won-color)/, 'text-success'], [/--theme-link-color/, 'text-link']
+  [/-shadow$/, 'shadow-lg'], [/--theme-warning-color/, 'text-warning'], [/--theme-(state-positive-color|won-color)/, 'text-success'], [/--theme-link-color/, 'text-link']
 ]
 
 function splitComponent (source) {
@@ -254,7 +254,7 @@ function analyse (svelteFile) {
     const lines = text(f.node).split('\n').length
     if (!touches && !calls && lines > 1) add('logic', `${f.name}()`, lib, 'plain function with a unit test')
     else if (!touches && !calls) add('logic', `${f.name}()`, target, 'one line: a function above the component')
-    else if (lines > 25) add('handler', `${f.name}() ${lines} lines`, hook, `move the part without state to ${basename(lib)}, keep the rest here or in the hook`)
+    else if (lines > 25) add('handler', `${f.name}() ${lines} lines`, target, `move the part without state to ${lib}`)
     else add('handler', `${f.name}()`, target, 'function in the component')
   }
 
@@ -266,7 +266,7 @@ function analyse (svelteFile) {
     add('store', `$${store}`, target, `const ${store.replace(/Store$/, '')} = useStore(${store})${imports.has(store) ? ` from ${imports.get(store)}` : ''}`)
   }
   const events = new Set([...`${script}\n${markup}`.matchAll(/dispatch\(\s*'([\w-]+)'/g)].map((m) => m[1]))
-  for (const event of events) add('event', event, target, event === 'changeContent' ? 'drop: the popup host follows its size' : `callback prop on${event.charAt(0).toUpperCase()}${event.slice(1)}?: (value) => void`)
+  for (const event of events) add('event', event, target, event === 'changeContent' ? 'drop: the popup host follows its size' : /^(value|selected)$/.test(event) ? 'callback prop onValueChange?: (value) => void' : `callback prop on${event.charAt(0).toUpperCase()}${event.slice(1)}?: (value) => void`)
   const domEvent = (event) => `on${{ keydown: 'KeyDown', keyup: 'KeyUp', keypress: 'KeyDown', mousedown: 'MouseDown', mousemove: 'MouseMove', mouseenter: 'MouseEnter', mouseleave: 'MouseLeave', contextmenu: 'ContextMenu', dragstart: 'DragStart', dragend: 'DragEnd', dragover: 'DragOver' }[event] ?? event.charAt(0).toUpperCase() + event.slice(1)}`
   const forwarded = new Set([...markup.matchAll(/\son:([a-zA-Z]+)(?=[\s/>])/g)].map((m) => m[1]))
   for (const event of forwarded) {
@@ -294,13 +294,15 @@ function analyse (svelteFile) {
   if (/\bshowPopup\(/.test(script + markup)) add('popup', 'showPopup', target, 'showPopup from @/platform/popups; shadcn DropdownMenu or Popover when trigger and content are in this file')
   if (/\b(navigate|getCurrentLocation|getLocation)\(/.test(script)) add('routing', 'navigate / location', featureRoot === undefined ? target : `${featureRoot}/lib/routes.ts`, 'build the Location in a function there; navigate() in the handler')
   if (/\b(translate|translateCB)\(/.test(script)) add('text', 'translate()', target, 'useTranslate, or <IntlLabel> in markup')
-  if (/\{#await/.test(markup)) add('async', '{#await}', hook, 'useEffect with loading and error state in a hook')
+  if (/\{#await translate\(/.test(markup)) add('text', '{#await translate()}', target, 'useTranslate, or <IntlLabel>')
+  else if (/\{#await/.test(markup)) add('async', '{#await}', hook, 'useEffect with loading and error state in a hook')
   if (/\{@html/.test(markup)) add('html', '{@html}', target, '<Html>, never dangerouslySetInnerHTML here')
   if (/<svelte:(window|body|document)/.test(markup)) add('event', '<svelte:window>', target, 'useEffect with addEventListener and an AbortSignal')
   if (moduleScript.trim() !== '') add('module', 'context="module"', lib, 'a plain module')
 
   const colours = new Set()
   for (const [variable] of style.matchAll(/--[\w-]+/g)) {
+    if (/^--(spacing|.*BorderRadius|global-.*-Size|body-font-size|font-family)/.test(variable)) continue
     const token = styleTokens.find(([pattern]) => pattern.test(variable))?.[1]
     if (token !== undefined) colours.add(`${variable} → ${token}`)
     else if (/[cC]olor|--theme|content|bg|divider/.test(variable) && style.includes(`var(${variable})`)) colours.add(`${variable} → no token: use the nearest one and name it in the report`)
@@ -327,8 +329,10 @@ function analyse (svelteFile) {
   const header = source.slice(0, 1200)
   const files = !own ? [] : [
     { file: target, content: 'the component' },
-    { file: `${base}.story.tsx`, content: 'cases for the gallery and the review' },
-    { file: `${base}.test.tsx`, content: 'behaviour, keyboard, names' },
+    ...(placement.kind === 'icon' ? [] : [
+      { file: `${base}.story.tsx`, content: 'cases for the gallery and the review' },
+      { file: `${base}.test.tsx`, content: 'behaviour, keyboard, names' }
+    ]),
     ...(parts.some((p) => p.target === lib) ? [{ file: lib, content: 'logic' }, { file: lib.replace(/\.ts$/, '.test.ts'), content: 'tests of the logic' }] : []),
     ...(parts.some((p) => p.target === hook) ? [{ file: hook, content: 'data and state' }] : [])
   ]

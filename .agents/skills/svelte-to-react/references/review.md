@@ -28,7 +28,7 @@ For an agent that did not write it. You look for differences between the origina
 | Look, light and dark | sizes within 2px, same colours and text size, nothing cut or shifted. Focus ring, hover and shadow of shadcn are allowed differences |
 | States | every state of the original has a case: disabled, loading, error, selected, empty |
 | Data | the same documents in the same order. After a change of the data the React version shows it |
-| Events | the same results for the same actions, in `result.json` and in the tests. Cancel gives `undefined` or what the original gave |
+| Events | the same results for the same actions, in `result.json` and in the tests. Escape and a click outside give `undefined`, see structure.md. That is only wrong when a caller tells `false` and `undefined` apart |
 | Keyboard | Tab reaches every control in a sensible order. Enter, Space, Escape, arrows, Home, End do what they did. Focus is visible, and returns after a popup |
 | Screen reader | in the tree of `result.json` every control has a role and a name, no icon is read, states are there (checked, expanded, selected). At least as good as the original |
 | Long text | 100 characters in a narrow area are cut or wrapped, nothing overlaps |
@@ -64,11 +64,11 @@ What you could not check goes to `unchecked`. A row of the table there means: no
   "date": "2026-12-31",
   "checks": { "types": "pass", "tests": "5 passed", "structure": "pass", "capture": "8 pictures, 0 errors" },
   "evidence": {
-    "keyboard": "Tab: Ok, Cancel. Enter on Ok gives true, Escape gives false in both",
+    "keyboard": "Tab: Ok, Cancel. Enter on Ok gives true, Escape gives undefined",
     "look": "question-light.png, question-dark.png: same size, colours equal"
   },
   "findings": [
-    { "severity": "must", "what": "Escape gives undefined, the original gives false", "how": "open case question, press Escape, compare the event close" }
+    { "severity": "must", "what": "A failed action closes the box, the original stays open and shows the error", "how": "case failing action, click Ok" }
   ],
   "allowed": ["focus ring of shadcn"],
   "unchecked": []

@@ -61,6 +61,8 @@ export function MessageBox ({ label, params, dangerous = false, action, onClose 
 }
 ```
 
+The full version is `components/presentation/message-box.tsx`. A dangerous action starts with the focus at Cancel.
+
 ## Props [9,548]
 
 - `export let x: T` → a required field of the props interface. With a default → optional, default in the parameter list.
@@ -80,7 +82,7 @@ Ask what the statement is for:
 | the same, measurably slow | `useMemo` |
 | `$: if (a !== undefined) load(a)` data | `useQuery`, or a hook of the feature |
 | `$: dispatch('change', type)` tells the parent | call `onChange` in the handler that changed it |
-| `$: if (autoSelect && selected === undefined) selected = items[0]?.id` a default | `const current = selected ?? items[0]?.id`. The parent has to know it: call it in the handler that submits, or let the parent compute it |
+| `$: if (autoSelect && selected === undefined) selected = items[0]?.id` a default | `const current = selected ?? items[0]?.id`. The parent has to know it: call it in the handler that submits, or let the parent compute it. The props `autoSelect` and `shouldUpdateUndefined` of the dropdowns are dropped for this: the caller passes `value={value ?? items[0]?.id}` |
 | `$: search, (page = 0)` resets state | `key={…}` on the component, or set both in the handler |
 | `$: document.title = title` something outside of React | `useEffect` |
 
@@ -144,6 +146,7 @@ const { data: projects, loading } = useQuery(tracker.class.Project, { _id: { $in
 - The old result stays while a new one loads, as in Svelte. When old data must not be seen (another document), use `loading` or `key={id}`.
 - Several queries that belong together → one hook `use-<name>.ts` of the feature.
 - `limit`, `sort`, `lookup` stay as they are.
+- There is no error state: the platform shows a failed request.
 
 ## Events [1,440 dispatch]
 
@@ -192,7 +195,7 @@ A handler returns nothing. For an async function: `onClick={() => { void save() 
 | Svelte | React |
 | --- | --- |
 | `use:tooltip={{ label }}` [233] | `<Hint label={…}>…</Hint>`; icon-only button: `<IconButton label={…} icon={…}/>` |
-| `use:tooltip={{ component, props }}` | `HoverCard` |
+| `use:tooltip={{ component, props }}` | `HoverCard` with `<HoverCardTrigger delay={10} render={<Button variant='link'/>}>`, so that Tab opens it too. Example: `features/devmodel/components/model-view.tsx` |
 | `use:resizeObserver` [131] | mostly nothing: it told the popup its size. Otherwise CSS, then `useElementSize` |
 | `use:lazyObserver` | `<Lazy>` |
 | own action | a ref callback that returns its cleanup |
@@ -262,7 +265,7 @@ showPopup(SelectPopup, { value: items }, event.currentTarget, (id) => { if (id !
 | `flex-gap-2` | `flex gap-2`; `flex-gap-1-5` → `gap-1.5` |
 | `overflow-label` | `truncate` |
 | `clear-mins` | `min-w-0 min-h-0` |
-| `fs-title` | `text-base text-caption` |
+| `fs-title` | `text-base leading-5 font-medium text-caption select-none` |
 | `content-dark-color`, `content-color`, `caption-color` | `text-muted-foreground`, `text-foreground`, `text-caption` |
 | `antiTable`, `antiGrid` | `Table` from `ui/table` |
 | `hulyComponent`, `hulyComponent-content__column` | `flex h-full flex-col`, `flex min-h-0 grow flex-col overflow-auto` |
@@ -273,4 +276,4 @@ A class you do not know: `grep -rn "\.the-class" packages/theme/styles`.
 
 - A failed action inside a dialog: keep the dialog open, show `<StatusMessage>` or a `role='alert'` text, report with `Analytics.handleError`.
 - Loading: the space stays, `Skeleton` or `<Loading/>` after a moment. Not a jump of the page.
-- An empty list says so: `Empty` from `ui/empty`.
+- An empty page, table or popup says so with `Empty` from `ui/empty`, also when the original is blank. A small inline component stays empty.

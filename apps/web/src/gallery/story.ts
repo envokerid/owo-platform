@@ -26,6 +26,8 @@ export interface StoryCase {
   noData?: boolean
   /** The picture is taken with the pointer over the element with this text. */
   hover?: string
+  /** The picture is taken after a click on the element with this text, for loading and error states. */
+  click?: string
   /** The picture is taken after pressing Tab once. */
   focus?: boolean
 }
@@ -81,7 +83,7 @@ interface GalleryWindow {
   galleryEvents?: string[]
   /** For scripts/capture.mjs: shows another case without loading the page again. */
   galleryShow?: (name: string) => Promise<void>
-  galleryCase?: Pick<StoryCase, 'hover' | 'focus'>
+  galleryCase?: Pick<StoryCase, 'hover' | 'focus' | 'click'>
 }
 
 const galleryWindow = window as unknown as GalleryWindow
@@ -93,7 +95,7 @@ export function showCases (story: Story, show: (current: StoryCase, name: string
     delete document.documentElement.dataset.ready
     galleryWindow.galleryEvents = []
     const current = story.cases[name]
-    galleryWindow.galleryCase = { hover: current.hover, focus: current.focus }
+    galleryWindow.galleryCase = { hover: current.hover, focus: current.focus, click: current.click }
     if (story.data === true && (current.noData === true) !== empty) {
       empty = !empty
       const { connectDemoClient } = await import('./demo-client')

@@ -37,7 +37,7 @@ Base: `packages/ui/src/components`
 
 | Svelte | Kind | React (in apps/web/src) | shadcn | Users | Package | How to replace it |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Button.svelte` | primitive | `components/ui/button.tsx#Button` | button | 447 | 2 | kind regular → outline (default), primary → default, secondary, positive → success, negative and dangerous → destructive, ghost and no-border → ghost, link → link, link-bordered and list → outline. size inline → 2xs, x-small → xs, small → sm, medium → default, large → lg, x-large → xl. pressed and selected → aria-pressed. iconRight → an icon after the label. showTooltip → Hint around it. focusIndex, resetIconSize, shape, padding → drop |
+| `Button.svelte` | primitive | `components/ui/button.tsx#Button` | button | 447 | 2 | kind regular → outline (default), primary → default, secondary, positive → success, negative and dangerous → destructive (the slightly lighter red of dangerous is given up), ghost and link → ghost, no-border, link-bordered and list → outline. The blue variant link is for text links. size inline → 2xs, x-small → xs, small → sm, medium → default, large → lg, x-large → xl. pressed and selected → aria-pressed. iconRight → an icon after the label. showTooltip → Hint around it. focusIndex, resetIconSize, shape, padding → drop |
 | `ButtonBase.svelte` | primitive | `components/ui/button.tsx#Button` | button | 14 | 2 | only used through its wrappers; size large → 2xl, medium → xl, small → default, extra-small → xs, min → 2xs. tertiary → ghost |
 | `ModernButton.svelte` | primitive | `components/ui/button.tsx#Button` | button | 45 | 2 | sizes as in ButtonBase |
 | `ButtonIcon.svelte` | shared | `components/shared/icon-button.tsx#IconButton` | button, tooltip | 99 | 2 | an icon-only button always has a name: label is required and is also the tooltip |
@@ -99,8 +99,8 @@ Base: `packages/ui/src/components`
 | Svelte | Kind | React (in apps/web/src) | shadcn | Users | Package | How to replace it |
 | --- | --- | --- | --- | --- | --- | --- |
 | `SelectPopup.svelte` | shared | `components/shared/select-popup.tsx#SelectPopup` | command | 50 | 4 | list to choose one value, with search and groups. FocusHandler, embedded, showShadow → drop |
-| `DropdownLabels.svelte` | shared | `components/shared/select-field.tsx#SelectField` | button, popover, command | 39 | 4 | one select for all dropdowns. Items have text (label) here; multiselect → multiple |
-| `DropdownLabelsIntl.svelte` | merged | `components/shared/select-field.tsx#SelectField` | - | 51 | 4 | items have an IntlString: give intl items |
+| `DropdownLabels.svelte` | shared | `components/shared/select-field.tsx#SelectField` | button, popover, command | 39 | 4 | one select for all dropdowns. Items: label here → text. selected → value, on:selected → onValueChange, multiselect → multiple, enableSearch → searchable, showDropdownIcon → chevron |
+| `DropdownLabelsIntl.svelte` | merged | `components/shared/select-field.tsx#SelectField` | - | 51 | 4 | an item has label (IntlString) or text, as in SelectPopup. autoSelect and shouldUpdateUndefined are dropped, see patterns.md, reactive statements |
 | `Dropdown.svelte` | merged | `components/shared/select-field.tsx#SelectField` | - | 10 | 4 | items with icon |
 | `DropdownRecord.svelte` | drop | - | - | 0 | - | no import and no use in any package |
 | `DropdownLabelsPopup.svelte` | merged | `components/shared/select-popup.tsx#SelectPopup` | - | 6 | 4 | opened with showPopup from logic |

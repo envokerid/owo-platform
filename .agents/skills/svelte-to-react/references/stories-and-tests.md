@@ -25,10 +25,13 @@ export default defineStory({
 | `render` | the React side as a component with hooks, for controlled values and children |
 | `svelte` | another original: one React component can replace several, each with its own cases |
 | `popup` | opens both with `showPopup`: `'anchor'` at a button, or a position name |
-| `width` | a narrow area |
+| `width`, `height` | a narrow area; a height for a component that fills its parent |
+| `noData` | without the demo documents: the empty state of a component that loads its data |
+| `click`, `hover` | the picture is taken after a click on, or with the pointer over, the element with this text: loading, error, tooltip |
+| `focus` | the picture is taken after pressing Tab |
 
 - `data: true` on the story connects both sides to the real model with `gallery/demo-data.ts`: four people, a project, five issues. Need more? Add documents there, never change existing ones.
-- For slots with components write `<name>.story.svelte` and set `svelte: () => import('./<name>.story.svelte')`. It is the only kind of Svelte file you may create.
+- For slots with components write `<name>.story.svelte` and set `svelte: () => import('./<name>.story.svelte')`. It is the only kind of Svelte file you may create. Name the original in a comment of the story, in quotes: `// 'packages/ui/src/components/Header.svelte'`.
 - `report('change', value)` in a React callback shows the event beside the one of Svelte.
 - The path of each original has to appear in a story: `where.mjs` counts by it. A `primitive` has its story beside the file in `components/ui`.
 
@@ -60,4 +63,6 @@ it('returns true after the action succeeded', async () => {
 - With documents: `await connectDemo()` from `@/test/demo` in `beforeAll`.
 - Do not mock `@hcengineering/ui` or `presentation`: they work in tests.
 - Base UI opens and closes over several steps: `await screen.findByRole(…)`, not `getByRole` right after a click.
+- `getEmbeddedLabel` ignores params. For a text with params use a string of `ui`, `view` or `notification`.
+- A live query on a transaction class (`core.class.TxCUD`) matches the transactions themselves, not stored documents.
 - Logic in `lib/` gets `<name>.test.ts` without React.
