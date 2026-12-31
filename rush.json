@@ -716,6 +716,11 @@
       "shouldPublish": false
     },
     {
+      "packageName": "@hcengineering/web",
+      "projectFolder": "apps/web",
+      "shouldPublish": false
+    },
+    {
       "packageName": "@hcengineering/server-indexer",
       "projectFolder": "server/indexer",
       "shouldPublish": false

@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: EPL-2.0
+//
+// Colours, spacing and fonts come from packages/theme, so a change there reaches both apps.
+@use '../../../../packages/theme/styles/vars';
+@use '../../../../packages/theme/styles/colors';
+@use '../../../../packages/theme/styles/lumia-colors';
+@use '../../../../packages/theme/styles/mono';
+@use '../../../../packages/theme/styles/noto-color';
+
+$fonts: '../../../../packages/theme/fonts/complete';
+
+@each $weight, $name in (400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold') {
+  @font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-weight: $weight;
+    src:
+      url('#{$fonts}/woff2/IBMPlexSans-#{$name}.woff2') format('woff2'),
+      url('#{$fonts}/woff/IBMPlexSans-#{$name}.woff') format('woff');
+  }
+}

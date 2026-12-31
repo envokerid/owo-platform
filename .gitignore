@@ -141,4 +141,5 @@ CLAUDE.local.md
 !.agents/skills/
 .agents/skills/*
 !.agents/skills/dev-environment/
+!.agents/skills/svelte-to-react/
 skills-lock.json
