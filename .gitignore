@@ -1,5 +1,7 @@
 .heft/
 lib/
+!/apps/web/src/lib/
+!/apps/web/src/features/*/lib/
 _api-extractor-temp/
 temp/
 .idea
