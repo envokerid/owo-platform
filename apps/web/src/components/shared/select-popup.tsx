@@ -21,7 +21,10 @@ import { useTranslations } from '@/hooks/use-translations'
 import { PopupTitle } from '@/platform/popup-context'
 import type { PopupProps } from '@/platform/popups'
 
-export type SelectPopupItem = SelectPopupValueType
+export interface SelectPopupItem extends SelectPopupValueType {
+  /** Params of `label`. The search does not find such an item. */
+  params?: Record<string, unknown>
+}
 
 export interface SelectPopupProps extends PopupProps<SelectPopupItem['id']> {
   value: SelectPopupItem[]
@@ -59,7 +62,7 @@ export function SelectPopup ({
   const [chosen, setChosen] = useState<SelectPopupItem['id']>()
   const [collapsed, setCollapsed] = useState(() => loadCollapsedCategories(collapsedCategoriesKey))
   const placeholderText = useTranslate(placeholder, placeholderParam)
-  const texts = useTranslations(value.flatMap(({ label }) => (label === undefined ? [] : [label])))
+  const texts = useTranslations(value.flatMap(({ label, params }) => (label === undefined || params !== undefined ? [] : [label])))
 
   const textOf = ({ label, text }: SelectPopupItem): string => (label !== undefined ? texts.get(label) : undefined) ?? text ?? ''
   const filtered = value.filter((item) => textOf(item).toLowerCase().includes(search.toLowerCase()))
@@ -125,12 +128,13 @@ export function SelectPopup ({
               </CommandItem>
             )
           }
-          const { item } = row
+          const item: SelectPopupItem = row.item
           return (
             <CommandItem
               key={`item ${String(item.id)}`}
               value={rowValue(row, index)}
               data-checked={item.isSelected === true}
+              aria-checked={item.isSelected}
               disabled={loading}
               className={cn(!hasSelected && '[&>svg:last-child]:hidden')}
               onSelect={() => { select(item.id) }}
@@ -163,7 +167,7 @@ function ItemContent ({ item }: { item: SelectPopupItem }): ReactNode {
     <>
       {item.icon !== undefined && <Icon icon={item.icon} fill={item.iconColor} className='text-muted-foreground' {...item.iconProps} />}
       <span className='grow truncate'>
-        {item.label !== undefined ? <IntlLabel label={item.label} /> : item.text}
+        {item.label !== undefined ? <IntlLabel label={item.label} params={item.params} /> : item.text}
       </span>
     </>
   )
