@@ -47,11 +47,10 @@ startTheme()
 startWindowState()
 const root = createRoot(document.getElementById('root') as HTMLElement)
 
-showCases((name) => {
-  const current = story.cases[name]
+showCases(story, (current, name) => {
   root.render(
     <TooltipProvider key={name} delay={300}>
-      <div id='story' className='p-4' style={{ width: current.width }}>
+      <div id='story' className='p-4' style={{ width: current.width, height: current.height }}>
         <Case story={story} current={current} />
       </div>
       <PopupHost />

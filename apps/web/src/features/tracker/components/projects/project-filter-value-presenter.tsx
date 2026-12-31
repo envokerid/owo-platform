@@ -34,7 +34,7 @@ export function ProjectFilterValuePresenter ({ value }: ProjectFilterValuePresen
       {projects.slice(0, MAX_VISIBLE_PROJECTS).map((project) => (
         <Fragment key={project._id}>
           {project.icon === view.ids.IconWithEmoji
-            ? <IconWithEmoji />
+            ? <IconWithEmoji icon={project.color} size='small' />
             : <Icon icon={project.icon ?? tracker.icon.Home} fill={colorOf(project)} />}
           <span className='sr-only'>{project.name}</span>
         </Fragment>

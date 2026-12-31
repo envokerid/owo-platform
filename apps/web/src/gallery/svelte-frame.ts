@@ -87,8 +87,7 @@ function openButton (Original: AnySvelteComponent, current: StoryCase): HTMLElem
   return button
 }
 
-showCases(async (name) => {
-  const current = story.cases[name]
+showCases(story, async (current) => {
   const Original = await loadOriginal(story, current)
   mounted?.$destroy()
   mounted = undefined
@@ -97,6 +96,8 @@ showCases(async (name) => {
   area.id = 'story'
   area.style.padding = '1rem'
   if (current.width !== undefined) area.style.width = `${current.width}px`
+  if (current.height !== undefined) area.style.height = `${current.height}px`
+  area.style.boxSizing = 'border-box'
   target.prepend(area)
   if (current.popup === undefined) mounted = mount(Original, current, area)
   else area.append(openButton(Original, current))

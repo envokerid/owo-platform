@@ -99,4 +99,4 @@ Base: `packages`
 | `panel/src/components/Panel.svelte` | presentation | `components/presentation/doc-panel.tsx#DocPanel` | - | 25 | 6 | SidePanel for a document |
 | `kanban/src/components/Kanban.svelte` | presentation | `components/presentation/kanban/kanban.tsx#Kanban` | - | 3 | 10 | board with drag and drop; the order logic moves to components/presentation/kanban/kanban-order.ts |
 | `kanban/src/components/KanbanRow.svelte` | presentation | `components/presentation/kanban/kanban-column.tsx#KanbanColumn` | - | 1 | 10 |  |
-| `hls/src/components/HlsVideo.svelte` | presentation | `components/presentation/hls-video.tsx#HlsVideo` | - | 2 | 8 | plyr and hls.js; destroy both in the cleanup |
+| `hls/src/components/HlsVideo.svelte` | presentation | `components/presentation/hls-video.tsx#HlsVideo` | - | 2 | 1 | plyr and hls.js; destroy both in the cleanup |

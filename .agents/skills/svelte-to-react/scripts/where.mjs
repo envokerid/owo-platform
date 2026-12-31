@@ -6,6 +6,7 @@
 //   node where.mjs <folder>               one line per component of a package
 //   node where.mjs --package <1-10>       the components of a work package of step 2
 //   node where.mjs --inventory [--json f] status of all components, by package
+//   node where.mjs --open                 uses of notConverted(), and which of them can be replaced now
 //
 // Add --json to a file, folder or package for machine-readable output.
 
@@ -54,7 +55,14 @@ export function statusOf (svelteFile, placement = placementFor(svelteFile)) {
 
 // ---- one component ----------------------------------------------------------------------------------------------
 
-const ts = () => createRequire(join(appRoot, 'package.json'))('typescript')
+function ts () {
+  try {
+    return createRequire(join(appRoot, 'package.json'))('typescript')
+  } catch {
+    console.error('TypeScript is missing. Install first: node common/scripts/install-run-rush.js install')
+    process.exit(2)
+  }
+}
 
 const lifecycle = {
   onMount: 'useEffect(() => { … }, [])',
@@ -72,6 +80,14 @@ const styleTokens = [
   [/--theme-bg-color/, 'bg-background'], [/--theme-panel-color/, 'bg-card'], [/--theme-comp-header-color/, 'bg-header'],
   [/--theme-navpanel-(color|hovered|selected)/, 'bg-sidebar, bg-sidebar-accent'], [/--highlight-select/, 'bg-selected'],
   [/--primary-button-default|--button-primary-/, 'bg-primary'], [/--theme-(error-color|state-negative-color)|--highlight-red/, 'text-destructive'],
+  [/^--caption-color/, 'text-caption'], [/^--content-color|^--accent-color/, 'text-foreground'], [/^--dark-color/, 'text-faint'],
+  [/^--divider-color|^--trans-content-|^--popup-divider|^--button-border/, 'border-border'], [/^--(popup|accent)-bg-color/, 'bg-popover'],
+  [/^--button-bg-color|^--noborder-bg-color/, 'bg-muted'], [/^--button-bg-hover|^--noborder-bg-hover/, 'bg-hover'],
+  [/^--menu-bg-select|^--popup-bg-hover/, 'bg-accent'], [/^--dangerous-bg-color/, 'bg-destructive'], [/^--primary-bg-color/, 'bg-primary'],
+  [/--global-primary-TextColor/, 'text-caption'], [/--global-secondary-TextColor/, 'text-foreground'], [/--global-(tertiary|disabled)-TextColor/, 'text-muted-foreground'],
+  [/--global-surface-01-BackgroundColor/, 'bg-header'], [/--global-surface-02-BackgroundColor/, 'bg-background'], [/--global-popover-BackgroundColor/, 'bg-popover'],
+  [/--global-(ui|subtle-ui|surface-0\d|popover)-BorderColor/, 'border-border'], [/--global-ui-hover-/, 'bg-hover'], [/--global-ui-(active|highlight)-/, 'bg-selected'],
+  [/--input-BackgroundColor/, 'bg-field'], [/--input-PlaceholderColor/, 'placeholder:text-faint'],
   [/--theme-warning-color/, 'text-warning'], [/--theme-(state-positive-color|won-color)/, 'text-success'], [/--theme-link-color/, 'text-link']
 ]
 
@@ -197,9 +213,9 @@ function analyse (svelteFile) {
   for (const node of ast.statements) {
     if (!t.isLabeledStatement(node) || node.label.text !== '$') continue
     const body = text(node.statement)
-    const query = [...queries].find((q) => new RegExp(`\\b${q}\\.query\\(`).test(body))
+    const query = [...queries].find((q) => new RegExp(`\\b${q}\\.query\\s*[<(]`).test(body))
     if (query !== undefined) {
-      const _class = /\.query\(\s*([\w.]+)/.exec(body)?.[1] ?? '?'
+      const _class = /\.query(?:<[^(]*>)?\(\s*([\w.]+)/.exec(body)?.[1] ?? '?'
       const inHook = queries.size > 1 || body.length > 600
       add('live query', `${query}: ${_class}`, inHook ? hook : target, inHook ? 'useQuery in one hook that returns what the component shows' : 'useQuery')
       continue
@@ -265,7 +281,7 @@ function analyse (svelteFile) {
   }
   for (const [, action] of new Map([...markup.matchAll(/\suse:(\w+)/g)].map((m) => [m[1], m]))) {
     const how = { tooltip: '<Hint label={…}> around the element', resizeObserver: 'CSS or a container query; useElementSize when a number is needed', lazyObserver: '<Lazy>' }
-    add('action', `use:${action[1]}`, target, how[action[1]] ?? 'a ref callback that returns its cleanup')
+    add('action', `use:${action[1]}`, target, action[1] === 'tooltip' && /use:tooltip=\{\{[^}]*component/.test(markup) ? '<Hint> for a label; HoverCard for a component' : how[action[1]] ?? 'a ref callback that returns its cleanup')
   }
   for (const m of new Map([...markup.matchAll(/\sbind:(\w+)/g)].map((x) => [x[1], x])).values()) {
     add('binding', `bind:${m[1]}`, target, m[1] === 'this' ? 'useRef' : 'value and onValueChange')
@@ -287,11 +303,15 @@ function analyse (svelteFile) {
   for (const [variable] of style.matchAll(/--[\w-]+/g)) {
     const token = styleTokens.find(([pattern]) => pattern.test(variable))?.[1]
     if (token !== undefined) colours.add(`${variable} → ${token}`)
-    else if (/[cC]olor|--theme/.test(variable) && style.includes(`var(${variable})`)) colours.add(`${variable} → no token yet: ask for one in the report`)
+    else if (/[cC]olor|--theme|content|bg|divider/.test(variable) && style.includes(`var(${variable})`)) colours.add(`${variable} → no token: use the nearest one and name it in the report`)
   }
 
   const children = []
   const tags = new Set([...markup.matchAll(/<([A-Z]\w*)/g)].map((m) => m[1]))
+  // Components that are passed on: to showPopup, to a tooltip, as an icon.
+  for (const [name, specifier] of imports) {
+    if (/^[A-Z]/.test(name) && !tags.has(name) && originalOf(specifier, name, svelteFile) !== undefined) tags.add(name)
+  }
   for (const tag of tags) {
     const specifier = imports.get(tag)
     const original = specifier === undefined ? undefined : originalOf(specifier, tag, svelteFile)
@@ -405,6 +425,20 @@ function printInventory (list) {
   row('Total', list)
 }
 
+function printOpen () {
+  let count = 0
+  for (const file of walk(appSrc, (name) => name.endsWith('.tsx'))) {
+    for (const [, original] of readFileSync(file, 'utf8').matchAll(/notConverted\('([^']+)'\)/g)) {
+      const placement = placementFor(original)
+      const ready = placement.file !== undefined && existsSync(join(appRoot, placement.file))
+      const target = placement.file === undefined ? `${placement.kind}: ${placement.notes}` : `apps/web/${placement.file}`
+      console.log(`${ready ? 'replace now' : 'waiting    '} ${toPosix(relative(repoRoot, file))}\n            ${original} → ${target}`)
+      count++
+    }
+  }
+  console.log(`\n${count} uses of notConverted()`)
+}
+
 const jsonFile = option('json')
 const output = (data, print) => {
   if (!flag('json')) print(data)
@@ -416,11 +450,13 @@ if (import.meta.filename === resolve(process.argv[1])) {
   const [path] = args
   if (flag('inventory')) {
     output(listOf(allSvelteFiles()), printInventory)
+  } else if (flag('open')) {
+    printOpen()
   } else if (flag('package')) {
     const number = Number(option('package'))
     output(listOf([...loadMapping()].filter(([, m]) => m.workPackage === number).map(([file]) => file)), printList)
   } else if (path === undefined || path.startsWith('--')) {
-    console.error('Usage: node where.mjs <file.svelte | folder | --package n | --inventory> [--json [file]]')
+    console.error('Usage: node where.mjs <file.svelte | folder | --package n | --inventory | --open> [--json [file]]')
     process.exit(2)
   } else {
     const file = [resolve(path), join(repoRoot, path)].find((candidate) => existsSync(candidate))

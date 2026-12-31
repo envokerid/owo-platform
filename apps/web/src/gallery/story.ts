@@ -20,6 +20,14 @@ export interface StoryCase {
   popup?: PopupPosAlignment | 'anchor'
   /** Width of the area, for long text and narrow panes. */
   width?: number
+  /** Height of the area, for a component that fills its parent. */
+  height?: number
+  /** Leaves out the demo documents, for the empty state of a component that loads its data. Needs `data` on the story. */
+  noData?: boolean
+  /** The picture is taken with the pointer over the element with this text. */
+  hover?: string
+  /** The picture is taken after pressing Tab once. */
+  focus?: boolean
 }
 
 export interface Story {
@@ -73,16 +81,25 @@ interface GalleryWindow {
   galleryEvents?: string[]
   /** For scripts/capture.mjs: shows another case without loading the page again. */
   galleryShow?: (name: string) => Promise<void>
+  galleryCase?: Pick<StoryCase, 'hover' | 'focus'>
 }
 
 const galleryWindow = window as unknown as GalleryWindow
 
 /** Shows the first case and lets a script ask for the others. */
-export function showCases (show: (name: string) => void | Promise<void>, first: string): void {
+export function showCases (story: Story, show: (current: StoryCase, name: string) => void | Promise<void>, first: string): void {
+  let empty = false
   galleryWindow.galleryShow = async (name) => {
     delete document.documentElement.dataset.ready
     galleryWindow.galleryEvents = []
-    await show(name)
+    const current = story.cases[name]
+    galleryWindow.galleryCase = { hover: current.hover, focus: current.focus }
+    if (story.data === true && (current.noData === true) !== empty) {
+      empty = !empty
+      const { connectDemoClient } = await import('./demo-client')
+      await connectDemoClient(!empty)
+    }
+    await show(current, name)
     document.documentElement.dataset.ready = 'true'
   }
   void galleryWindow.galleryShow(first)

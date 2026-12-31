@@ -39,8 +39,8 @@ mkdirSync(out, { recursive: true })
 
 async function caseNames () {
   const page = await browser.newPage()
-  await page.goto(`${url}/gallery.html#${story}`)
-  await page.waitForSelector('article h3', { timeout: 60000 })
+  await page.goto(`${url}/gallery.html#${story}`, { timeout: 120000 })
+  await page.waitForSelector('article h3', { timeout: 120000 })
   const names = await page.locator('article h3').allTextContents()
   await page.close()
   return names
@@ -61,7 +61,8 @@ async function pageOf (side, name, theme) {
   })
   pages.set(key, entry)
   const query = new URLSearchParams({ story, case: name, theme, lang: language })
-  await page.goto(`${url}${sides[side]}?${query}`)
+  // The first load after a start compiles thousands of files.
+  await page.goto(`${url}${sides[side]}?${query}`, { timeout: 120000 })
   return entry
 }
 
@@ -71,14 +72,17 @@ async function open (side, name, theme) {
   const before = loaded ? all.length : 0
   try {
     if (loaded) await page.evaluate((next) => window.galleryShow(next), name)
-    await page.waitForSelector('html[data-ready]', { state: 'attached', timeout: 60000 })
+    await page.waitForSelector('html[data-ready]', { state: 'attached', timeout: 120000 })
   } catch (error) {
     all.push(`did not start: ${String(error).slice(0, 200)}`)
   }
   await page.waitForTimeout(200)
   const trigger = page.locator('#open')
   if ((await trigger.count()) > 0) await trigger.click()
-  await page.waitForTimeout(400)
+  const { hover, focus } = await page.evaluate(() => window.galleryCase ?? {})
+  if (hover !== undefined) await page.getByText(hover, { exact: true }).first().hover()
+  if (focus === true) await page.keyboard.press('Tab')
+  await page.waitForTimeout(hover === undefined ? 400 : 1000)
   // The picture ends below the component and its popup.
   const bottom = await page.evaluate(() => {
     const parts = [...document.querySelectorAll('#story, [role=dialog], [role=menu], .popup')]

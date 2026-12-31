@@ -2,7 +2,7 @@
 
 # Where every component of packages/ui goes
 
-277 components: 27 primitive, 76 shared, 41 merged, 42 drop, 4 native, 7 app, 80 icon. `scripts/where.mjs` and the build read these tables, so a change here changes both. Change a row only when the code proves it wrong, and say so in your report.
+277 components: 76 shared, 41 merged, 27 primitive, 42 drop, 4 native, 7 app, 80 icon. `scripts/where.mjs` and the build read these tables, so a change here changes both. Change a row only when the code proves it wrong, and say so in your report.
 
 | Kind | Meaning | Write a file? |
 | --- | --- | --- |
@@ -16,6 +16,20 @@
 | drop | nothing uses it. Evidence: no import and no tag in `packages`, `plugins`, `services`, `models`, `dev/prod` or `desktop` | no |
 
 "Users" counts the files that import the Svelte component, counted on 2026-12-31. "Package" is the work package of step 2.
+
+## Media
+
+Base: `packages/ui/src/components`
+
+| Svelte | Kind | React (in apps/web/src) | shadcn | Users | Package | How to replace it |
+| --- | --- | --- | --- | --- | --- | --- |
+| `WorkspaceAvatar.svelte` | shared | `components/shared/workspace-avatar.tsx#WorkspaceAvatar` | avatar | 2 | 1 | logic stays in workspace.ts |
+| `Blurhash.svelte` | shared | `components/shared/blurhash.tsx#Blurhash` | - | 1 | 1 | canvas |
+| `Image.svelte` | shared | `components/shared/image.tsx#Image` | skeleton | 2 | 1 | native img with loading state |
+| `Video.svelte` | shared | `components/shared/video.tsx#Video` | - | 2 | 1 | plyr; destroy it in the cleanup |
+| `EmbeddedPDF.svelte` | shared | `components/shared/embedded-pdf.tsx#EmbeddedPdf` | - | 4 | 1 | logic stays in file-embed-utils.ts |
+| `EmbeddedHTML.svelte` | merged | `components/shared/embedded-pdf.tsx#EmbeddedPdf` | - | 1 | 1 | kind html |
+| `Html.svelte` | shared | `components/shared/html.tsx#Html` | - | 7 | 1 | the only place in components/shared that may set inner HTML; dompurify |
 
 ## Buttons, labels and small marks
 
@@ -65,7 +79,7 @@ Base: `packages/ui/src/components`
 | `SearchInput.svelte` | merged | `components/shared/search-field.tsx#SearchField` | - | 21 | 3 | collapsed → collapsible; delay → debounce |
 | `SearchInputAdvanced.svelte` | shared | `components/shared/search-field-advanced.tsx#SearchFieldAdvanced` | input-group, dropdown-menu | 1 | 3 | with a scope; logic stays in SearchInputAdvanced.encoder.ts |
 | `SearchPicker.svelte` | drop | - | - | 0 | - | no import and no use in any package |
-| `NumberInput.svelte` | shared | `components/shared/number-field.tsx#NumberField` | input-group | 4 | 3 | Base UI NumberField; minValue, maxValue → min, max |
+| `NumberInput.svelte` | shared | `components/shared/number-field.tsx#NumberField` | number-field | 4 | 3 | add ui/number-field.tsx on Base UI NumberField in the style of ui/input-group; minValue, maxValue → min, max |
 | `CodeForm.svelte` | shared | `components/shared/code-form.tsx#CodeForm` | input-otp | 2 | 3 | fields → one input-otp with groups |
 | `CodeInput.svelte` | primitive | `components/ui/input-otp.tsx#InputOTPSlot` | input-otp | 2 | 3 |  |
 | `CheckBox.svelte` | primitive | `components/ui/checkbox.tsx#Checkbox` | checkbox | 37 | 3 | bind:checked → checked and onCheckedChange. symbol minus → indeterminate. circle → className='rounded-full' |
@@ -211,7 +225,7 @@ Base: `packages/ui/src/components`
 | `TimeSince.svelte` | shared | `components/shared/time-since.tsx#TimeSince` | tooltip | 12 | 7 | relative time from ticker; logic to lib/time-text.ts |
 | `TimeLeft.svelte` | shared | `components/shared/time-left.tsx#TimeLeft` | - | 4 | 7 | countdown; onTimeout |
 
-## App shell, loading and media
+## App shell, loading and progress
 
 Base: `packages/ui/src/components`
 
@@ -232,13 +246,6 @@ Base: `packages/ui/src/components`
 | `ProgressCircle.svelte` | shared | `components/shared/progress-circle.tsx#ProgressCircle` | - | 9 | 8 | svg ring |
 | `MultiProgress.svelte` | merged | `components/shared/bar-dashboard.tsx#BarDashboard` | - | 1 | 8 |  |
 | `BarDashboard.svelte` | shared | `components/shared/bar-dashboard.tsx#BarDashboard` | - | 1 | 8 | stacked bar with legend |
-| `WorkspaceAvatar.svelte` | shared | `components/shared/workspace-avatar.tsx#WorkspaceAvatar` | avatar | 2 | 8 | logic stays in workspace.ts |
-| `Blurhash.svelte` | shared | `components/shared/blurhash.tsx#Blurhash` | - | 1 | 8 | canvas |
-| `Image.svelte` | shared | `components/shared/image.tsx#Image` | skeleton | 2 | 8 | native img with loading state |
-| `Video.svelte` | shared | `components/shared/video.tsx#Video` | - | 2 | 8 | plyr; destroy it in the cleanup |
-| `EmbeddedPDF.svelte` | shared | `components/shared/embedded-pdf.tsx#EmbeddedPdf` | - | 4 | 8 | logic stays in file-embed-utils.ts |
-| `EmbeddedHTML.svelte` | merged | `components/shared/embedded-pdf.tsx#EmbeddedPdf` | - | 1 | 8 | kind html |
-| `Html.svelte` | shared | `components/shared/html.tsx#Html` | - | 7 | 8 | the only place in components/shared that may set inner HTML; dompurify |
 | `Timeline.svelte` | drop | - | - | 0 | - | no import and no use in any package |
 
 ## Icons

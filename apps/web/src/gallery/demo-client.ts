@@ -97,15 +97,17 @@ export class DemoClient implements Client {
   async close (): Promise<void> {}
 }
 
-export async function createDemoClient (modelTxes: Tx[]): Promise<DemoClient> {
+export async function createDemoClient (modelTxes: Tx[], withDocuments = true): Promise<DemoClient> {
   const hierarchy = new Hierarchy()
   for (const tx of modelTxes) hierarchy.tx(tx)
   const model = new ModelDb(hierarchy)
-  for (const tx of [...modelTxes, ...demoTransactions(demoPersonId)]) await model.tx(tx)
+  for (const tx of [...modelTxes, ...(withDocuments ? demoTransactions(demoPersonId) : [])]) await model.tx(tx)
   return new DemoClient(hierarchy, model)
 }
 
-export async function connectDemoClient (): Promise<void> {
+let model: Tx[] | undefined
+
+export async function connectDemoClient (withDocuments = true): Promise<void> {
   setCurrentAccount({
     uuid: 'demo-account' as AccountUuid,
     role: AccountRole.Owner,
@@ -113,6 +115,6 @@ export async function connectDemoClient (): Promise<void> {
     socialIds: [demoPersonId],
     fullSocialIds: []
   })
-  const model: Tx[] = await (await fetch('/__model.json')).json()
-  await setClient(await createDemoClient(model))
+  model ??= (await (await fetch('/__model.json')).json()) as Tx[]
+  await setClient(await createDemoClient(model, withDocuments))
 }
